@@ -5,6 +5,10 @@
 //	zapretctl start [--preset ИМЯ] [--game-filter]   включить: копия пакета в %ProgramData%\CloudVPN\zapret, служба Windows
 //	zapretctl stop                           выключить: служба удаляется, драйвер WinDivert выгружается, если он больше никому не нужен
 //	zapretctl uninstall                      выключить и удалить общую копию
+//	zapretctl pause                          наш VPN (TUN) включён: выключить, запомнив стратегию (paused.json) — docs/OUR_VPN.md
+//	zapretctl resume                         VPN выключен: включить снова с запомненной стратегией, если ставили на паузу
+//
+// Включение или выключение человеком (start/stop) снимает отметку паузы: его решение главнее.
 //
 // Включение и выключение просят права администратора (окно UAC), если их нет. Ответ — одна строка JSON
 // {"ok":…,"error":…,"status":{…}}; код выхода 0 — успех, 1 — ошибка, 2 — отказ в окне UAC.
@@ -17,13 +21,15 @@ import (
 )
 
 // Version — версия zapretctl (в ответе status).
-const Version = "1.0.0"
+const Version = "1.1.0"
 
 // Status — состояние zapret в системе.
 type Status struct {
-	Supported       bool     `json:"supported"`
-	Installed       bool     `json:"installed"` // служба есть
-	Running         bool     `json:"running"`
+	Supported bool `json:"supported"`
+	Installed bool `json:"installed"` // служба есть
+	Running   bool `json:"running"`
+	// PausedByVPN — выключен на время нашего VPN (весь трафик и так идёт через VPN), вернётся сам после него
+	PausedByVPN     bool     `json:"pausedByVpn,omitempty"`
 	State           string   `json:"state"` // off, starting, running, stopping
 	Preset          string   `json:"preset,omitempty"`
 	GameFilter      bool     `json:"gameFilter,omitempty"`
@@ -76,7 +82,7 @@ func parse(args []string) (options, error) {
 		}
 		var err error
 		switch a {
-		case "status", "presets", "start", "stop", "uninstall":
+		case "status", "presets", "start", "stop", "uninstall", "pause", "resume":
 			if o.cmd != "" {
 				return o, fmt.Errorf("две команды: %s и %s", o.cmd, a)
 			}

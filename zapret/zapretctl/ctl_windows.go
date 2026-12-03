@@ -104,13 +104,20 @@ func run(o options) int {
 	var err error
 	switch o.cmd {
 	case "start":
+		_ = os.Remove(pausedFile()) // человек включил сам — пауза больше не наша забота
 		err = start(o)
 	case "stop":
+		_ = os.Remove(pausedFile())
 		err = stop()
 	case "uninstall":
+		_ = os.Remove(pausedFile())
 		if err = stop(); err == nil {
 			err = os.RemoveAll(sharedDir())
 		}
+	case "pause":
+		err = pause()
+	case "resume":
+		err = resume()
 	}
 	if err != nil {
 		logf("%s: %v", o.cmd, err)
@@ -481,6 +488,39 @@ func start(o options) error {
 	return nil
 }
 
+// ---------- пауза на время нашего VPN (docs/OUR_VPN.md в /root/s3client) ----------
+
+func pausedFile() string { return filepath.Join(sharedDir(), "paused.json") }
+
+// pause — наш VPN (TUN) включён: весь трафик и так идёт через VPN, а winws на физическом адаптере только мешал бы
+// соединению VPN с сервером. Стратегия запоминается, resume вернёт её. Не работает — ничего не делает.
+func pause() error {
+	st := status()
+	if !st.Running {
+		return nil
+	}
+	raw, _ := json.Marshal(config{Preset: st.Preset, GameFilter: st.GameFilter})
+	if err := os.WriteFile(pausedFile(), raw, 0o644); err != nil {
+		return err
+	}
+	logf("пауза на время нашего VPN: %s", st.Preset)
+	return stop()
+}
+
+// resume — VPN выключен: включить с той же стратегией, если ставили на паузу и никто не включил раньше.
+func resume() error {
+	var cfg config
+	if readJSON(pausedFile(), &cfg) != nil {
+		return nil
+	}
+	_ = os.Remove(pausedFile())
+	if status().Running {
+		return nil
+	}
+	logf("после нашего VPN включаю снова: %s", cfg.Preset)
+	return start(options{cmd: "start", preset: cfg.Preset, gameFilter: cfg.GameFilter})
+}
+
 func stopService() error {
 	m, err := mgr.Connect()
 	if err != nil {
@@ -615,6 +655,9 @@ func status() *Status {
 	}
 	exists, state, pid := queryService(serviceName)
 	st.Installed = exists
+	if _, err := os.Stat(pausedFile()); err == nil && state != windows.SERVICE_RUNNING {
+		st.PausedByVPN = true
+	}
 	switch state {
 	case windows.SERVICE_RUNNING:
 		st.State, st.Running = "running", true
