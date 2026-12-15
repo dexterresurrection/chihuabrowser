@@ -1139,12 +1139,12 @@
       "loading": "Cargando…"
     },
     "network": {
-      "bypassRules": "Reglas de Omisión de Proxy",
-      "bypassRulesTitle": "Reglas de Omisión de Proxy",
-      "bypassRulesDescription": "Las solicitudes que coincidan con estas reglas se conectarán directamente, omitiendo el proxy.",
+      "bypassRules": "Directo, sin proxy",
+      "bypassRulesTitle": "Directo, sin proxy",
+      "bypassRulesDescription": "Las direcciones que coincidan con estas reglas se abren directamente, sin el proxy.",
       "addRule": "Agregar Regla",
       "rulePlaceholder": "ej. example.com, 192.168.1.*, .*\\.local",
-      "noRules": "No hay reglas de omisión configuradas.",
+      "noRules": "No hay reglas «directo, sin proxy».",
       "ruleTypes": "Soporta nombres de host, direcciones IP y patrones regex.",
       "vpnLabel": "VPN: {{name}}",
       "proxyLabel": "Proxy: {{name}}"

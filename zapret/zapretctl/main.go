@@ -1,4 +1,4 @@
-// zapretctl — общий для Cloud VPN для Windows, Cloud Browser и Chihua Browser переключатель обхода блокировок zapret.
+// zapretctl — общий для Cloud VPN для Windows, Cloud Browser и Chihua Browser переключатель zapret (стабильный интернет без VPN).
 //
 //	zapretctl status                         состояние (JSON), без прав администратора
 //	zapretctl presets                        стратегии из пакета (JSON)

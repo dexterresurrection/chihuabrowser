@@ -1,4 +1,4 @@
-# zapret: обход блокировок без VPN
+# zapret: стабильный интернет без VPN
 
 `zapretctl` — общий переключатель zapret для Chihua Browser, Cloud VPN для Windows и Cloud Browser: одна копия
 в `%ProgramData%\CloudVPN\zapret` и служба Windows `CloudVPNZapret`, какая бы из программ её ни включила.

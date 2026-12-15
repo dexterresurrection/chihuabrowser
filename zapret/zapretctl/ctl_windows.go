@@ -26,7 +26,7 @@ import (
 
 const (
 	serviceName = "CloudVPNZapret"
-	displayName = "Cloud VPN — обход блокировок (zapret)"
+	displayName = "Cloud VPN — стабильный интернет (zapret)"
 	// права на общую копию: владелец — Администраторы, писать могут только SYSTEM и Администраторы,
 	// остальные — читать и запускать. Служба работает от SYSTEM: подменить её файлы не должен никто, кроме админа.
 	dirSDDL = "O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)"
@@ -395,7 +395,7 @@ func dryRun(exe string, args []string) error {
 func start(o options) error {
 	st := status()
 	if len(st.Others) > 0 {
-		return fmt.Errorf("уже работает другой обход блокировок: %s — выключите его, чтобы не мешали друг другу", strings.Join(st.Others, ", "))
+		return fmt.Errorf("уже работает другая похожая программа: %s — выключите её, чтобы не мешали друг другу", strings.Join(st.Others, ", "))
 	}
 	dst := sharedDir()
 	if err := stopService(); err != nil { // файлы работающей службы заняты
@@ -434,7 +434,7 @@ func start(o options) error {
 		return fmt.Errorf("службы Windows: %w", err)
 	}
 	defer m.Disconnect()
-	desc := "Обход блокировок без VPN: zapret (bol-van) со стратегией Flowseal «" + preset + "». Включается и выключается в Cloud VPN, Cloud Browser и Chihua Browser."
+	desc := "Стабильный интернет без VPN: zapret (bol-van) со стратегией Flowseal «" + preset + "». Включается и выключается в Cloud VPN, Cloud Browser и Chihua Browser."
 	s, err := m.OpenService(serviceName)
 	if err == nil {
 		// служба уже есть (смена стратегии): меняем только команду, автозапуск и имена — прямыми вызовами,
@@ -474,7 +474,7 @@ func start(o options) error {
 			break
 		}
 		if q.State == svc.Stopped {
-			return fmt.Errorf("winws сразу остановился (код %d): драйвер WinDivert не загрузился — антивирус или другой обход блокировок", q.Win32ExitCode)
+			return fmt.Errorf("winws сразу остановился (код %d): драйвер WinDivert не загрузился — антивирус или другая похожая программа", q.Win32ExitCode)
 		}
 		if time.Now().After(deadline) {
 			return errors.New("служба zapret не запустилась за 20 секунд")
@@ -607,7 +607,7 @@ func queryService(name string) (exists bool, state uint32, pid uint32) {
 	return true, p.CurrentState, p.ProcessId
 }
 
-// processes — другие программы обхода (winws, winws2, GoodbyeDPI), кроме нашей службы.
+// processes — другие похожие программы (winws, winws2, GoodbyeDPI), кроме нашей службы.
 func processes(ourPID uint32) []string {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {

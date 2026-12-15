@@ -132,7 +132,7 @@ def main():
         sys.exit('нет пресета general')
     put('presets.json', json.dumps({'default': 'general', 'presets': presets}, ensure_ascii=False, indent=1).encode())
 
-    lic = f"""Обход блокировок zapret в программах Cloud VPN
+    lic = f"""zapret — стабильный интернет в программах Cloud VPN
 
 winws {ZAPRET[0]} — bol-van/zapret, MIT License, Copyright (c) 2016-2026 bol-van. https://github.com/bol-van/zapret
 Стратегии, фейковые пакеты и списки {FLOWSEAL[0]} — Flowseal/zapret-discord-youtube, MIT License,

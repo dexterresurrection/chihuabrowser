@@ -1139,12 +1139,12 @@
       "loading": "Chargement…"
     },
     "network": {
-      "bypassRules": "Règles de Contournement du Proxy",
-      "bypassRulesTitle": "Règles de Contournement du Proxy",
-      "bypassRulesDescription": "Les requêtes correspondant à ces règles se connecteront directement, contournant le proxy.",
+      "bypassRules": "En direct, sans proxy",
+      "bypassRulesTitle": "En direct, sans proxy",
+      "bypassRulesDescription": "Les adresses correspondant à ces règles s’ouvrent directement, sans le proxy.",
       "addRule": "Ajouter une Règle",
       "rulePlaceholder": "ex. example.com, 192.168.1.*, .*\\.local",
-      "noRules": "Aucune règle de contournement configurée.",
+      "noRules": "Aucune règle « en direct, sans proxy ».",
       "ruleTypes": "Prend en charge les noms d'hôte, les adresses IP et les expressions régulières.",
       "vpnLabel": "VPN : {{name}}",
       "proxyLabel": "Proxy : {{name}}"

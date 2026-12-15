@@ -1139,12 +1139,12 @@
       "loading": "加载中…"
     },
     "network": {
-      "bypassRules": "代理绕过规则",
-      "bypassRulesTitle": "代理绕过规则",
-      "bypassRulesDescription": "匹配这些规则的请求将直接连接，绕过代理。",
+      "bypassRules": "直接连接，不经代理",
+      "bypassRulesTitle": "直接连接，不经代理",
+      "bypassRulesDescription": "与这些规则匹配的地址将直接打开，不经过代理。",
       "addRule": "添加规则",
       "rulePlaceholder": "例如 example.com, 192.168.1.*, .*\\.local",
-      "noRules": "未配置绕过规则。",
+      "noRules": "没有“直接连接，不经代理”规则。",
       "ruleTypes": "支持主机名、IP地址和正则表达式模式。",
       "vpnLabel": "VPN：{{name}}",
       "proxyLabel": "代理：{{name}}"

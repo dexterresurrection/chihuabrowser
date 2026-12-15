@@ -1139,12 +1139,12 @@
       "loading": "Carregando…"
     },
     "network": {
-      "bypassRules": "Regras de Bypass de Proxy",
-      "bypassRulesTitle": "Regras de Bypass de Proxy",
-      "bypassRulesDescription": "Solicitações que correspondam a estas regras se conectarão diretamente, ignorando o proxy.",
+      "bypassRules": "Direto, sem proxy",
+      "bypassRulesTitle": "Direto, sem proxy",
+      "bypassRulesDescription": "Os endereços que correspondem a estas regras abrem diretamente, sem o proxy.",
       "addRule": "Adicionar Regra",
       "rulePlaceholder": "ex. example.com, 192.168.1.*, .*\\.local",
-      "noRules": "Nenhuma regra de bypass configurada.",
+      "noRules": "Nenhuma regra «direto, sem proxy».",
       "ruleTypes": "Suporta nomes de host, endereços IP e padrões regex.",
       "vpnLabel": "VPN: {{name}}",
       "proxyLabel": "Proxy: {{name}}"

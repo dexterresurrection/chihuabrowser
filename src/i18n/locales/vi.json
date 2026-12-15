@@ -1139,12 +1139,12 @@
       "loading": "Đang tải…"
     },
     "network": {
-      "bypassRules": "Quy tắc bỏ qua proxy",
-      "bypassRulesTitle": "Quy tắc bỏ qua proxy",
-      "bypassRulesDescription": "Yêu cầu khớp với các quy tắc này sẽ kết nối trực tiếp, bỏ qua proxy.",
+      "bypassRules": "Kết nối trực tiếp, không qua proxy",
+      "bypassRulesTitle": "Kết nối trực tiếp, không qua proxy",
+      "bypassRulesDescription": "Các địa chỉ khớp với các quy tắc này sẽ mở trực tiếp, không qua proxy.",
       "addRule": "Thêm quy tắc",
       "rulePlaceholder": "ví dụ: example.com, 192.168.1.*, .*\\.local",
-      "noRules": "Chưa cấu hình quy tắc bỏ qua nào.",
+      "noRules": "Không có quy tắc \"trực tiếp, không qua proxy\".",
       "ruleTypes": "Hỗ trợ tên máy chủ, địa chỉ IP và biểu thức chính quy.",
       "vpnLabel": "VPN: {{name}}",
       "proxyLabel": "Proxy: {{name}}"

@@ -1139,12 +1139,12 @@
       "loading": "読み込み中…"
     },
     "network": {
-      "bypassRules": "プロキシバイパスルール",
-      "bypassRulesTitle": "プロキシバイパスルール",
-      "bypassRulesDescription": "これらのルールに一致するリクエストは、プロキシをバイパスして直接接続します。",
+      "bypassRules": "プロキシなしで直接接続",
+      "bypassRulesTitle": "プロキシなしで直接接続",
+      "bypassRulesDescription": "これらのルールに一致するアドレスは、プロキシを使わずに直接開きます。",
       "addRule": "ルールを追加",
       "rulePlaceholder": "例: example.com, 192.168.1.*, .*\\.local",
-      "noRules": "バイパスルールは設定されていません。",
+      "noRules": "「プロキシなしで直接接続」のルールはありません。",
       "ruleTypes": "ホスト名、IPアドレス、正規表現パターンをサポートしています。",
       "vpnLabel": "VPN: {{name}}",
       "proxyLabel": "Proxy: {{name}}"

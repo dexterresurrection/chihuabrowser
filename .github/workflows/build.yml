@@ -138,7 +138,7 @@ jobs:
           curl -fsSL -o ext.zip https://cabinet.zjd.uk/app/CloudVPN-Chrome.zip
           python -c "import zipfile; zipfile.ZipFile('ext.zip').extractall('src-tauri/resources/cloudvpn-ext')"
           test -f src-tauri/resources/cloudvpn-ext/manifest.json
-      - name: zapret (обход блокировок без VPN)
+      - name: zapret (стабильный интернет без VPN)
         shell: bash
         run: |
           # winws из релиза bol-van/zapret и стратегии Flowseal, архивы закреплены по SHA-256 (zapret/bundle.py)

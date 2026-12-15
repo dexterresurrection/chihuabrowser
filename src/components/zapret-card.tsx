@@ -24,7 +24,7 @@ interface ZapretReply {
   status?: ZapretStatus;
 }
 
-/** Обход блокировок без VPN (zapret) для всей системы Windows — общий с Cloud VPN и Cloud Browser. */
+/** Стабильный интернет без VPN (zapret) для всей системы Windows — общий с Cloud VPN и Cloud Browser. */
 export function ZapretCard() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<ZapretStatus | null>(null);

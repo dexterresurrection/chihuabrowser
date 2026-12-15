@@ -1,4 +1,4 @@
-//! Обход блокировок без VPN (zapret) — переключатель для Windows. Всю работу делает zapretctl.exe из папки
+//! Стабильный интернет без VPN (zapret) — переключатель для Windows. Всю работу делает zapretctl.exe из папки
 //! zapret рядом с программой (собирается в CI из zapret/): одна копия в %ProgramData%\CloudVPN\zapret и служба
 //! Windows, общие с Cloud VPN для Windows и Cloud Browser. Включение и выключение просят права администратора (UAC).
 

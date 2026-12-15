@@ -1139,12 +1139,12 @@
       "loading": "불러오는 중…"
     },
     "network": {
-      "bypassRules": "프록시 우회 규칙",
-      "bypassRulesTitle": "프록시 우회 규칙",
-      "bypassRulesDescription": "이 규칙과 일치하는 요청은 프록시를 우회하여 직접 연결됩니다.",
+      "bypassRules": "프록시 없이 직접 연결",
+      "bypassRulesTitle": "프록시 없이 직접 연결",
+      "bypassRulesDescription": "이 규칙과 일치하는 주소는 프록시 없이 직접 열립니다.",
       "addRule": "규칙 추가",
       "rulePlaceholder": "예: example.com, 192.168.1.*, .*\\.local",
-      "noRules": "구성된 우회 규칙이 없습니다.",
+      "noRules": "\"프록시 없이 직접 연결\" 규칙이 없습니다.",
       "ruleTypes": "호스트 이름, IP 주소 및 정규식 패턴을 지원합니다.",
       "vpnLabel": "VPN: {{name}}",
       "proxyLabel": "Proxy: {{name}}"
