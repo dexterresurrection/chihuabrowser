@@ -158,8 +158,18 @@ if (-not $p.HasExited) {
   $bmp.Save((Join-Path $res 'upgrade-vice.png'))
 }
 Get-Process | Where-Object { $_.Path -eq $exeV2.FullName } | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep 2
+Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep 3
 Remove-Item $settings -Force -ErrorAction SilentlyContinue
+# данные WebView2 программы (localStorage: «тема установки линии уже поставлена») — следующие шаги начинают как на чистой
+# машине: проверка Vice Antidetect ждёт тему установки при первом запуске линии Vice
+$wvs = @(Get-ChildItem $env:LOCALAPPDATA -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'com.chihuabrowser*' } |
+  ForEach-Object { Join-Path $_.FullName 'EBWebView' } | Where-Object { Test-Path $_ })
+Note "WebView2 data: $($wvs -join '; ')"
+foreach ($wv in $wvs) {
+  for ($i = 0; $i -lt 5 -and (Test-Path $wv); $i++) { Remove-Item $wv -Recurse -Force -ErrorAction SilentlyContinue; if (Test-Path $wv) { Start-Sleep 2 } }
+  Check 'clean WebView2 data after the check' (-not (Test-Path $wv)) $wv
+}
 
 if ($fail.Count) { throw "upgrade check failed: $($fail -join ', ')" }
 Note 'upgrade over the published version: all good'
