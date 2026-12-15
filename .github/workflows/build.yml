@@ -130,12 +130,13 @@ jobs:
           (cd sidecar/tunnel && GOFLAGS=-mod=mod go build -trimpath -ldflags "-s -w -H=windowsgui" -o ../../src-tauri/binaries/chihua-tunnel-x86_64-pc-windows-msvc.exe ./cmd/chihua-tunnel)
           curl -fsSL -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.10.31/Xray-windows-64.zip
           echo "2e04a9995a6f2ad1b28c0bb25c708ecb2695e43a1c9c7889c4b6ac2b48cf7a6a  xray.zip" | sha256sum -c
-          unzip -q -o xray.zip xray.exe -d xray-out
+          # на образе windows-latest в Git Bash нет unzip — распаковка Python (есть на раннере)
+          python -c "import zipfile; zipfile.ZipFile('xray.zip').extract('xray.exe', 'xray-out')"
           cp xray-out/xray.exe src-tauri/binaries/xray-x86_64-pc-windows-msvc.exe
           # Блокировщик и VPN Cloud VPN — в каждом профиле: расширение с нашего сайта, публичный файл
           mkdir -p src-tauri/resources/cloudvpn-ext
           curl -fsSL -o ext.zip https://cabinet.zjd.uk/app/CloudVPN-Chrome.zip
-          unzip -q -o ext.zip -d src-tauri/resources/cloudvpn-ext
+          python -c "import zipfile; zipfile.ZipFile('ext.zip').extractall('src-tauri/resources/cloudvpn-ext')"
           test -f src-tauri/resources/cloudvpn-ext/manifest.json
       - name: zapret (обход блокировок без VPN)
         shell: bash
