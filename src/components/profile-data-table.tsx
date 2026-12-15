@@ -3045,7 +3045,11 @@ export function ProfilesDataTable({
             } as React.CSSProperties
           }
         >
-          <Table className="table-fixed" containerClassName="overflow-visible">
+          {/* chihua-panel — окно темы оформления (стекло с рамкой) ровно по строкам: ниже видно небо темы */}
+          <Table
+            className="table-fixed"
+            containerClassName="chihua-panel overflow-visible"
+          >
             <TableHeader className="overflow-visible sticky top-0 z-10 bg-background [&_tr]:border-0">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow

@@ -4,22 +4,17 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { useTheme } from "@/components/theme-provider";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  const { dark } = useTheme();
 
   return (
     <Sonner
-      theme={
-        (theme === "vice-night"
-          ? "dark"
-          : theme === "vice-day"
-            ? "light"
-            : theme) as ToasterProps["theme"]
-      }
+      theme={dark ? "dark" : "light"}
       className="toaster group"
       style={
         {
-          "--normal-bg": "var(--card)",
-          "--normal-text": "var(--card-foreground)",
+          // тосты — сплошной цвет темы: стекло окон (--card) поверх движущегося неба читалось бы хуже
+          "--normal-bg": "var(--popover)",
+          "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           zIndex: 10001,
         } as React.CSSProperties

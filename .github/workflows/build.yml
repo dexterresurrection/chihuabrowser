@@ -2,7 +2,8 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    # ci-* — проверочные ветки (сборка и проверки до выпуска)
+    branches: [main, "ci-*"]
   pull_request:
   workflow_dispatch:
 
@@ -48,8 +49,18 @@ jobs:
         with:
           node-version-file: .node-version
       - run: pnpm install --no-frozen-lockfile
+      # 12 тем оформления: переменные src/styles/skins.css совпадают с данными набора дизайна (public/cv/cv-skins.js),
+      # контраст текста не ниже 4.5:1
+      - run: python3 scripts/skins_css.py --check
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec next build
+      # страница для проверки в браузере без Windows (снимки 12 тем с заглушкой Tauri)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
 
   backend:
     runs-on: ubuntu-22.04
@@ -83,6 +94,9 @@ jobs:
         run: cargo check --all-targets --message-format=short
       - working-directory: src-tauri
         run: 'cargo test --lib app_auto_updater'
+      # оформление: выбор хранится в настройках программы, окно настроек его не затирает; тема модулям
+      - working-directory: src-tauri
+        run: 'cargo test --lib look_'
 
   windows:
     needs: [secrets, tunnel, frontend, backend]
@@ -172,6 +186,9 @@ jobs:
         with:
           name: chihua-browser-windows-x64
           path: installer
+      - name: This build over the published version (settings and theme kept)
+        shell: pwsh
+        run: ./scripts/windows-upgrade-check.ps1
       - name: Install silently and start the app
         shell: pwsh
         run: |
@@ -255,6 +272,9 @@ jobs:
           if ($s.status.installed -or $s.status.running) { throw 'the service is still there after stop' }
           if (Get-Process winws -ErrorAction SilentlyContinue) { throw 'winws is still running after stop' }
           Write-Host 'zapret: on, strategy switch, off - all good'
+      - name: 12 themes of the design kit in the window, the Appearance sheet, the choice kept by the program
+        shell: pwsh
+        run: ./scripts/windows-skins-check.ps1
       - name: Vice Antidetect over Chihua - same program, own name, icon and theme
         shell: pwsh
         run: ./scripts/windows-antidetect-check.ps1

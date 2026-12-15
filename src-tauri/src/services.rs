@@ -111,15 +111,59 @@ pub async fn service_view_hide<R: Runtime>(app: AppHandle<R>) -> Result<(), Stri
   Ok(())
 }
 
-/// Тема программы — открытым модулям (наши страницы понимают CvTheme.follow; чужого имени темы не передаём).
-#[tauri::command]
-pub async fn service_view_theme<R: Runtime>(app: AppHandle<R>, theme: String) -> Result<(), String> {
-  if !matches!(theme.as_str(), "dark" | "light" | "vice-night" | "vice-day") {
+/// Сценарий смены темы в открытой странице модуля — как CvHostSkin.js набора дизайна: страница с cv-skins.js берёт
+/// тему оформления целиком, иначе — базовую тему и праздник. Только известные имена (в строку сценария не попадёт чужое).
+fn theme_script(theme: &str, season: Option<&str>, skin: Option<&str>) -> Result<String, String> {
+  if !matches!(theme, "dark" | "ff7" | "light" | "vice-night" | "vice-day") {
     return Err("неизвестная тема".into());
   }
+  let season = match season {
+    None => None,
+    Some(s @ ("xmas" | "none")) => Some(s),
+    Some(_) => return Err("неизвестный праздник".into()),
+  };
+  const SKINS: [&str; 12] = [
+    "vice-night",
+    "vice-day",
+    "vice-sunset",
+    "vice-ocean",
+    "vice-noir",
+    "vice-tropics",
+    "vice-xmas-night",
+    "vice-xmas-day",
+    "dark",
+    "ff7",
+    "xmas-night",
+    "xmas-day",
+  ];
+  let skin = match skin {
+    None => None,
+    Some(id) if SKINS.contains(&id) => Some(id),
+    Some(_) => return Err("неизвестная тема оформления".into()),
+  };
+  let base = match season {
+    Some(x) => format!("(window.CvTheme&&CvTheme.follow('{theme}'),window.CvSeason&&CvSeason.follow('{x}'))"),
+    None => format!("(window.CvTheme&&CvTheme.follow('{theme}'))"),
+  };
+  Ok(match skin {
+    Some(id) => format!("window.CvSkins?CvSkins.follow('{id}'):{base}"),
+    None => base,
+  })
+}
+
+/// Тема программы — открытым модулям (наши страницы понимают CvTheme.follow / CvSeason.follow / CvSkins.follow;
+/// чужого имени темы не передаём).
+#[tauri::command]
+pub async fn service_view_theme<R: Runtime>(
+  app: AppHandle<R>,
+  theme: String,
+  season: Option<String>,
+  skin: Option<String>,
+) -> Result<(), String> {
+  let js = theme_script(&theme, season.as_deref(), skin.as_deref())?;
   for (name, wv) in app.webviews() {
     if name.starts_with(PREFIX) {
-      let _ = wv.eval(format!("window.CvTheme&&CvTheme.follow('{theme}')"));
+      let _ = wv.eval(js.clone());
     }
   }
   Ok(())
@@ -249,4 +293,21 @@ pub async fn services_downloads() -> Result<serde_json::Value, String> {
     }
   }
   Err("список загрузок недоступен".into())
+}
+
+#[cfg(test)]
+mod look_tests {
+  use super::theme_script;
+
+  #[test]
+  fn look_theme_script_for_modules() {
+    assert_eq!(
+      theme_script("vice-night", Some("none"), Some("vice-sunset")).unwrap(),
+      "window.CvSkins?CvSkins.follow('vice-sunset'):(window.CvTheme&&CvTheme.follow('vice-night'),window.CvSeason&&CvSeason.follow('none'))"
+    );
+    assert_eq!(theme_script("ff7", None, None).unwrap(), "(window.CvTheme&&CvTheme.follow('ff7'))");
+    assert!(theme_script("x');alert(1);('", None, None).is_err());
+    assert!(theme_script("dark", Some("auto"), None).is_err());
+    assert!(theme_script("dark", None, Some("tokyo-night")).is_err());
+  }
 }

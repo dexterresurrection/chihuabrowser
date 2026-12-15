@@ -122,7 +122,10 @@
       "dark": "Dark",
       "system": "System",
       "viceNight": "Vice · Night",
-      "viceDay": "Vice · Day"
+      "viceDay": "Vice · Day",
+      "look": "Appearance",
+      "lookChoose": "Choose…",
+      "lookDescription": "12 themes, as in Vice Me: Vice night, day, sunset, ocean, neon noir, tropics, the New Year ones and the classic ones. The theme button on the left strip: tap for the next one, hold (or right-click) for this list. The choice is saved at once."
     },
     "language": {
       "title": "Language",

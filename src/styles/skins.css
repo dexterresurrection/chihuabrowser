@@ -1,0 +1,435 @@
+/* Сгенерировано scripts/skins_css.py из блока <skins> public/cv/cv-skins.js (набор дизайна) — руками не править.
+ * Переменные shadcn/Tailwind для 12 тем оформления (как в Vice Me); окна и фон — src/styles/globals.css.
+ * Контраст (WCAG, ≥ 4.5):
+ *   vice-night: текст/поверхность 16.5, подписи/поверхность 10.2, текст/стекло 14.1, подписи/стекло 8.7, подписи/приглушённое 8.7, текст/выделение 12.9, кнопка/акцент 6.2
+ *   vice-day: текст/поверхность 16.7, подписи/поверхность 7.0, текст/стекло 16.7, подписи/стекло 7.0, подписи/приглушённое 5.9, текст/выделение 12.8, кнопка/акцент 5.8
+ *   vice-sunset: текст/поверхность 15.9, подписи/поверхность 11.2, текст/стекло 12.3, подписи/стекло 8.6, подписи/приглушённое 9.3, текст/выделение 11.3, кнопка/акцент 8.5
+ *   vice-ocean: текст/поверхность 16.8, подписи/поверхность 11.4, текст/стекло 12.8, подписи/стекло 8.7, подписи/приглушённое 9.4, текст/выделение 10.5, кнопка/акцент 12.2
+ *   vice-noir: текст/поверхность 18.1, подписи/поверхность 9.6, текст/стекло 17.7, подписи/стекло 9.4, подписи/приглушённое 8.3, текст/выделение 15.0, кнопка/акцент 5.5
+ *   vice-tropics: текст/поверхность 14.0, подписи/поверхность 5.4, текст/стекло 14.0, подписи/стекло 5.4, подписи/приглушённое 4.7, текст/выделение 11.2, кнопка/акцент 6.4
+ *   vice-xmas-night: текст/поверхность 16.5, подписи/поверхность 10.2, текст/стекло 16.0, подписи/стекло 9.9, подписи/приглушённое 8.7, текст/выделение 13.5, кнопка/акцент 5.5
+ *   vice-xmas-day: текст/поверхность 16.7, подписи/поверхность 7.0, текст/стекло 16.7, подписи/стекло 7.0, подписи/приглушённое 5.9, текст/выделение 12.1, кнопка/акцент 5.3
+ *   dark: текст/поверхность 18.4, подписи/поверхность 10.4, текст/стекло 18.3, подписи/стекло 10.3, подписи/приглушённое 8.9, текст/выделение 14.2, кнопка/акцент 6.9
+ *   ff7: текст/поверхность 13.7, подписи/поверхность 7.5, текст/стекло 13.3, подписи/стекло 7.3, подписи/приглушённое 6.1, текст/выделение 8.8, кнопка/акцент 11.9
+ *   xmas-night: текст/поверхность 16.4, подписи/поверхность 9.8, текст/стекло 15.7, подписи/стекло 9.4, подписи/приглушённое 8.1, текст/выделение 13.1, кнопка/акцент 6.2
+ *   xmas-day: текст/поверхность 16.0, подписи/поверхность 6.8, текст/стекло 16.0, подписи/стекло 6.8, подписи/приглушённое 5.8, текст/выделение 11.5, кнопка/акцент 5.9
+ */
+:root.cv-skin.cv-skin-vice-night {
+  --background: #120930;
+  --foreground: #f5ecff;
+  --card: rgba(20, 10, 51, 0.878);
+  --card-foreground: #f5ecff;
+  --popover: #120930;
+  --popover-foreground: #f5ecff;
+  --primary: #ff2bd6;
+  --primary-foreground: #0b0616;
+  --secondary: #330e47;
+  --secondary-foreground: #f5ecff;
+  --muted: #241b41;
+  --muted-foreground: #c9b6e8;
+  --accent: rgba(255, 43, 214, 0.2);
+  --accent-foreground: #f5ecff;
+  --border: rgba(255, 43, 214, 0.5);
+  --input: rgba(0, 229, 255, 0.55);
+  --ring: #00e5ff;
+  --sidebar: #120930;
+  --sidebar-foreground: #f5ecff;
+  --sidebar-primary: #ff2bd6;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(255, 43, 214, 0.2);
+  --sidebar-accent-foreground: #f5ecff;
+  --sidebar-border: rgba(255, 43, 214, 0.4);
+  --sidebar-ring: #00e5ff;
+  --sk-surface: #120930;
+  --cvp-bg: #120930;
+  --cvp-surface: #120930;
+  --cvp-fg: #f5ecff;
+  --cvp-edge: rgba(255, 43, 214, 0.5);
+  --cvp-accent: #ff2bd6;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-vice-day {
+  --background: #ecf5f5;
+  --foreground: #1a0a33;
+  --card: rgba(255, 251, 244, 0.922);
+  --card-foreground: #1a0a33;
+  --popover: #ecf5f5;
+  --popover-foreground: #1a0a33;
+  --primary: #ff2e93;
+  --primary-foreground: #0b0616;
+  --secondary: #efd9e7;
+  --secondary-foreground: #1a0a33;
+  --muted: #dbe2e5;
+  --muted-foreground: #5a4a7a;
+  --accent: rgba(255, 46, 147, 0.2);
+  --accent-foreground: #1a0a33;
+  --border: rgba(24, 196, 255, 0.5);
+  --input: rgba(255, 200, 61, 0.55);
+  --ring: #18c4ff;
+  --sidebar: #ecf5f5;
+  --sidebar-foreground: #1a0a33;
+  --sidebar-primary: #ff2e93;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(255, 46, 147, 0.2);
+  --sidebar-accent-foreground: #1a0a33;
+  --sidebar-border: rgba(24, 196, 255, 0.4);
+  --sidebar-ring: #18c4ff;
+  --sk-surface: #ecf5f5;
+  --cvp-bg: #ecf5f5;
+  --cvp-surface: #ecf5f5;
+  --cvp-fg: #1a0a33;
+  --cvp-edge: rgba(24, 196, 255, 0.5);
+  --cvp-accent: #ff2e93;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-vice-sunset {
+  --background: #280c33;
+  --foreground: #fff1e6;
+  --card: rgba(42, 13, 51, 0.878);
+  --card-foreground: #fff1e6;
+  --popover: #280c33;
+  --popover-foreground: #fff1e6;
+  --primary: #ff8a3d;
+  --primary-foreground: #0b0616;
+  --secondary: #461e34;
+  --secondary-foreground: #fff1e6;
+  --muted: #391e41;
+  --muted-foreground: #f0c4b8;
+  --accent: rgba(255, 138, 61, 0.2);
+  --accent-foreground: #fff1e6;
+  --border: rgba(255, 196, 107, 0.5);
+  --input: rgba(255, 43, 138, 0.55);
+  --ring: #ff2b8a;
+  --sidebar: #280c33;
+  --sidebar-foreground: #fff1e6;
+  --sidebar-primary: #ff8a3d;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(255, 138, 61, 0.2);
+  --sidebar-accent-foreground: #fff1e6;
+  --sidebar-border: rgba(255, 196, 107, 0.4);
+  --sidebar-ring: #ff2b8a;
+  --sk-surface: #280c33;
+  --cvp-bg: #280c33;
+  --cvp-surface: #280c33;
+  --cvp-fg: #fff1e6;
+  --cvp-edge: rgba(255, 196, 107, 0.5);
+  --cvp-accent: #ff8a3d;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-vice-ocean {
+  --background: #04182b;
+  --foreground: #e8fbff;
+  --card: rgba(4, 26, 46, 0.878);
+  --card-foreground: #e8fbff;
+  --popover: #04182b;
+  --popover-foreground: #e8fbff;
+  --primary: #19e3c8;
+  --primary-foreground: #0b0616;
+  --secondary: #073441;
+  --secondary-foreground: #e8fbff;
+  --muted: #162a3c;
+  --muted-foreground: #a9d6e0;
+  --accent: rgba(25, 227, 200, 0.2);
+  --accent-foreground: #e8fbff;
+  --border: rgba(25, 227, 200, 0.5);
+  --input: rgba(124, 92, 255, 0.55);
+  --ring: #3fa9ff;
+  --sidebar: #04182b;
+  --sidebar-foreground: #e8fbff;
+  --sidebar-primary: #19e3c8;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(25, 227, 200, 0.2);
+  --sidebar-accent-foreground: #e8fbff;
+  --sidebar-border: rgba(25, 227, 200, 0.4);
+  --sidebar-ring: #3fa9ff;
+  --sk-surface: #04182b;
+  --cvp-bg: #04182b;
+  --cvp-surface: #04182b;
+  --cvp-fg: #e8fbff;
+  --cvp-edge: rgba(25, 227, 200, 0.5);
+  --cvp-accent: #19e3c8;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-vice-noir {
+  --background: #07060b;
+  --foreground: #f4f1fa;
+  --card: rgba(7, 6, 12, 0.902);
+  --card-foreground: #f4f1fa;
+  --popover: #07060b;
+  --popover-foreground: #f4f1fa;
+  --primary: #ff2e63;
+  --primary-foreground: #0b0616;
+  --secondary: #2a0c17;
+  --secondary-foreground: #f4f1fa;
+  --muted: #1a191e;
+  --muted-foreground: #b7afc9;
+  --accent: rgba(255, 46, 99, 0.2);
+  --accent-foreground: #f4f1fa;
+  --border: rgba(255, 46, 99, 0.5);
+  --input: rgba(0, 229, 255, 0.55);
+  --ring: #00e5ff;
+  --sidebar: #07060b;
+  --sidebar-foreground: #f4f1fa;
+  --sidebar-primary: #ff2e63;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(255, 46, 99, 0.2);
+  --sidebar-accent-foreground: #f4f1fa;
+  --sidebar-border: rgba(255, 46, 99, 0.4);
+  --sidebar-ring: #00e5ff;
+  --sk-surface: #07060b;
+  --cvp-bg: #07060b;
+  --cvp-surface: #07060b;
+  --cvp-fg: #f4f1fa;
+  --cvp-edge: rgba(255, 46, 99, 0.5);
+  --cvp-accent: #ff2e63;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-vice-tropics {
+  --background: #edf7f5;
+  --foreground: #0f2a22;
+  --card: rgba(255, 253, 246, 0.922);
+  --card-foreground: #0f2a22;
+  --popover: #edf7f5;
+  --popover-foreground: #0f2a22;
+  --primary: #ff4f8b;
+  --primary-foreground: #0b0616;
+  --secondary: #f0dfe6;
+  --secondary-foreground: #0f2a22;
+  --muted: #dbe7e4;
+  --muted-foreground: #4c6a5e;
+  --accent: rgba(255, 79, 139, 0.2);
+  --accent-foreground: #0f2a22;
+  --border: rgba(20, 184, 138, 0.5);
+  --input: rgba(255, 212, 94, 0.55);
+  --ring: #14b88a;
+  --sidebar: #edf7f5;
+  --sidebar-foreground: #0f2a22;
+  --sidebar-primary: #ff4f8b;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(255, 79, 139, 0.2);
+  --sidebar-accent-foreground: #0f2a22;
+  --sidebar-border: rgba(20, 184, 138, 0.4);
+  --sidebar-ring: #14b88a;
+  --sk-surface: #edf7f5;
+  --cvp-bg: #edf7f5;
+  --cvp-surface: #edf7f5;
+  --cvp-fg: #0f2a22;
+  --cvp-edge: rgba(20, 184, 138, 0.5);
+  --cvp-accent: #ff4f8b;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-vice-xmas-night {
+  --background: #120930;
+  --foreground: #f5ecff;
+  --card: rgba(20, 10, 51, 0.878);
+  --card-foreground: #f5ecff;
+  --popover: #120930;
+  --popover-foreground: #f5ecff;
+  --primary: #ff2e63;
+  --primary-foreground: #0b0616;
+  --secondary: #330e37;
+  --secondary-foreground: #f5ecff;
+  --muted: #241b41;
+  --muted-foreground: #c9b6e8;
+  --accent: rgba(255, 46, 99, 0.2);
+  --accent-foreground: #f5ecff;
+  --border: rgba(255, 46, 99, 0.5);
+  --input: rgba(24, 224, 138, 0.55);
+  --ring: #18e08a;
+  --sidebar: #120930;
+  --sidebar-foreground: #f5ecff;
+  --sidebar-primary: #ff2e63;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(255, 46, 99, 0.2);
+  --sidebar-accent-foreground: #f5ecff;
+  --sidebar-border: rgba(255, 46, 99, 0.4);
+  --sidebar-ring: #18e08a;
+  --sk-surface: #120930;
+  --cvp-bg: #120930;
+  --cvp-surface: #120930;
+  --cvp-fg: #f5ecff;
+  --cvp-edge: rgba(255, 46, 99, 0.5);
+  --cvp-accent: #ff2e63;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-vice-xmas-day {
+  --background: #ecf5f5;
+  --foreground: #1a0a33;
+  --card: rgba(255, 251, 244, 0.922);
+  --card-foreground: #1a0a33;
+  --popover: #ecf5f5;
+  --popover-foreground: #1a0a33;
+  --primary: #d01e3a;
+  --primary-foreground: #ffffff;
+  --secondary: #e8d7db;
+  --secondary-foreground: #1a0a33;
+  --muted: #dbe2e5;
+  --muted-foreground: #5a4a7a;
+  --accent: rgba(208, 30, 58, 0.2);
+  --accent-foreground: #1a0a33;
+  --border: rgba(208, 30, 58, 0.5);
+  --input: rgba(12, 127, 69, 0.55);
+  --ring: #0c7f45;
+  --sidebar: #ecf5f5;
+  --sidebar-foreground: #1a0a33;
+  --sidebar-primary: #d01e3a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(208, 30, 58, 0.2);
+  --sidebar-accent-foreground: #1a0a33;
+  --sidebar-border: rgba(208, 30, 58, 0.4);
+  --sidebar-ring: #0c7f45;
+  --sk-surface: #ecf5f5;
+  --cvp-bg: #ecf5f5;
+  --cvp-surface: #ecf5f5;
+  --cvp-fg: #1a0a33;
+  --cvp-edge: rgba(208, 30, 58, 0.5);
+  --cvp-accent: #d01e3a;
+  --cvp-on-accent: #ffffff;
+}
+
+:root.cv-skin.cv-skin-dark {
+  --background: #020a05;
+  --foreground: #ddffd4;
+  --card: rgba(2, 11, 5, 0.902);
+  --card-foreground: #ddffd4;
+  --popover: #020a05;
+  --popover-foreground: #ddffd4;
+  --primary: #2caf08;
+  --primary-foreground: #0b0616;
+  --secondary: #082105;
+  --secondary-foreground: #ddffd4;
+  --muted: #141e16;
+  --muted-foreground: #8fc98a;
+  --accent: rgba(44, 175, 8, 0.2);
+  --accent-foreground: #ddffd4;
+  --border: rgba(31, 122, 18, 0.5);
+  --input: rgba(31, 122, 18, 0.55);
+  --ring: #4ddf30;
+  --sidebar: #020a05;
+  --sidebar-foreground: #ddffd4;
+  --sidebar-primary: #2caf08;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(44, 175, 8, 0.2);
+  --sidebar-accent-foreground: #ddffd4;
+  --sidebar-border: rgba(31, 122, 18, 0.4);
+  --sidebar-ring: #4ddf30;
+  --sk-surface: #020a05;
+  --cvp-bg: #020a05;
+  --cvp-surface: #020a05;
+  --cvp-fg: #ddffd4;
+  --cvp-edge: rgba(31, 122, 18, 0.5);
+  --cvp-accent: #2caf08;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-ff7 {
+  --background: #0f1d68;
+  --foreground: #f2f4fa;
+  --card: rgba(16, 31, 110, 0.941);
+  --card-foreground: #f2f4fa;
+  --popover: #0f1d68;
+  --popover-foreground: #f2f4fa;
+  --primary: #7fd1ff;
+  --primary-foreground: #0b0616;
+  --secondary: #1f367d;
+  --secondary-foreground: #f2f4fa;
+  --muted: #212e74;
+  --muted-foreground: #a9b6dd;
+  --accent: rgba(127, 209, 255, 0.2);
+  --accent-foreground: #f2f4fa;
+  --border: rgba(226, 230, 241, 0.5);
+  --input: rgba(226, 230, 241, 0.55);
+  --ring: #7cffcb;
+  --sidebar: #0f1d68;
+  --sidebar-foreground: #f2f4fa;
+  --sidebar-primary: #7fd1ff;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(127, 209, 255, 0.2);
+  --sidebar-accent-foreground: #f2f4fa;
+  --sidebar-border: rgba(226, 230, 241, 0.4);
+  --sidebar-ring: #7cffcb;
+  --sk-surface: #0f1d68;
+  --cvp-bg: #0f1d68;
+  --cvp-surface: #0f1d68;
+  --cvp-fg: #f2f4fa;
+  --cvp-edge: rgba(226, 230, 241, 0.5);
+  --cvp-accent: #7fd1ff;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-xmas-night {
+  --background: #0a152e;
+  --foreground: #eef4ff;
+  --card: rgba(11, 23, 48, 0.878);
+  --card-foreground: #eef4ff;
+  --popover: #0a152e;
+  --popover-foreground: #eef4ff;
+  --primary: #ff4d63;
+  --primary-foreground: #0b0616;
+  --secondary: #2c1d35;
+  --secondary-foreground: #eef4ff;
+  --muted: #1c273f;
+  --muted-foreground: #afc0dd;
+  --accent: rgba(255, 77, 99, 0.2);
+  --accent-foreground: #eef4ff;
+  --border: rgba(208, 40, 64, 0.5);
+  --input: rgba(22, 112, 74, 0.55);
+  --ring: #f4c552;
+  --sidebar: #0a152e;
+  --sidebar-foreground: #eef4ff;
+  --sidebar-primary: #ff4d63;
+  --sidebar-primary-foreground: #0b0616;
+  --sidebar-accent: rgba(255, 77, 99, 0.2);
+  --sidebar-accent-foreground: #eef4ff;
+  --sidebar-border: rgba(208, 40, 64, 0.4);
+  --sidebar-ring: #f4c552;
+  --sk-surface: #0a152e;
+  --cvp-bg: #0a152e;
+  --cvp-surface: #0a152e;
+  --cvp-fg: #eef4ff;
+  --cvp-edge: rgba(208, 40, 64, 0.5);
+  --cvp-accent: #ff4d63;
+  --cvp-on-accent: #0b0616;
+}
+
+:root.cv-skin.cv-skin-xmas-day {
+  --background: #fcfdff;
+  --foreground: #10203a;
+  --card: rgba(255, 255, 255, 0.941);
+  --card-foreground: #10203a;
+  --popover: #fcfdff;
+  --popover-foreground: #10203a;
+  --primary: #c21f38;
+  --primary-foreground: #ffffff;
+  --secondary: #f4dee3;
+  --secondary-foreground: #10203a;
+  --muted: #e9ebef;
+  --muted-foreground: #4a5a78;
+  --accent: rgba(194, 31, 56, 0.2);
+  --accent-foreground: #10203a;
+  --border: rgba(194, 31, 56, 0.5);
+  --input: rgba(22, 112, 74, 0.55);
+  --ring: #16704a;
+  --sidebar: #fcfdff;
+  --sidebar-foreground: #10203a;
+  --sidebar-primary: #c21f38;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(194, 31, 56, 0.2);
+  --sidebar-accent-foreground: #10203a;
+  --sidebar-border: rgba(194, 31, 56, 0.4);
+  --sidebar-ring: #16704a;
+  --sk-surface: #fcfdff;
+  --cvp-bg: #fcfdff;
+  --cvp-surface: #fcfdff;
+  --cvp-fg: #10203a;
+  --cvp-edge: rgba(194, 31, 56, 0.5);
+  --cvp-accent: #c21f38;
+  --cvp-on-accent: #ffffff;
+}

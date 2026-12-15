@@ -58,6 +58,7 @@ import { useVersionUpdater } from "@/hooks/use-version-updater";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { translateBackendError } from "@/lib/backend-errors";
 import { getEntitlements } from "@/lib/entitlements";
+import { setLookPage, startSeason } from "@/lib/look";
 import {
   ONBOARDING_TOUR_FINISHED_EVENT,
   setOnboardingActive,
@@ -233,6 +234,15 @@ export default function Home() {
   const syncUnlocked = crossOsUnlocked || selfHostedSyncConfigured;
 
   const [currentPage, setCurrentPage] = useState<AppPage>("profiles");
+  // Оформление (12 тем набора дизайна): небо темы с движением — на главном экране (список профилей); на «рабочих»
+  // страницах (настройки, прокси, расширения…) — без движения за полями. Праздник: гирлянда под шапкой, снег — только
+  // над списком профилей.
+  useEffect(() => {
+    setLookPage(currentPage);
+  }, [currentPage]);
+  useEffect(() => {
+    startSeason(document.querySelector<HTMLElement>(".chihua-header"));
+  }, []);
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
   // Tracks which tab inside the shared proxy-management page should be active.
   // The VPN rail item routes to the same page but pre-selects the VPN tab.
@@ -1493,7 +1503,7 @@ export default function Home() {
         : t(`pageTitle.${currentPage}`);
 
   return (
-    <div className="flex flex-col h-screen bg-background font-(family-name:--font-geist-sans)">
+    <div className="chihua-root flex flex-col h-screen bg-background font-(family-name:--font-geist-sans)">
       <CloseConfirmDialog />
       <CamoufoxDeprecationDialog profiles={profiles} />
       <HomeHeader
@@ -1510,7 +1520,7 @@ export default function Home() {
         <RailNav currentPage={currentPage} onNavigate={handleRailNavigate} />
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
           {currentPage === "profiles" && (
-            <div className="px-3 pt-2.5 flex flex-col flex-1 min-h-0">
+            <div className="chihua-profiles px-3 pt-2.5 flex flex-col flex-1 min-h-0">
               {isLoading && groupsData.length === 0 ? null : null}
               <ProfilesDataTable
                 profiles={filteredProfiles}

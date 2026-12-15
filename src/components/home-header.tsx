@@ -175,7 +175,7 @@ const HomeHeader = ({
       onPointerCancel={handlePointerEnd}
       onDoubleClick={handleDoubleClick}
       className={cn(
-        "flex items-center gap-2 h-11 pl-3 border-b border-border bg-card select-none",
+        "chihua-header relative flex items-center gap-2 h-11 pl-3 border-b border-border bg-card select-none",
         // Windows: WindowDragArea renders three 44px native-style controls
         // (minimize + maximize/restore + close) fixed at top-right with
         // z-50, total 132px wide. Reserve 144px on the right edge so the

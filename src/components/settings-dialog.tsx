@@ -3,7 +3,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeText as writeClipboardText } from "@tauri-apps/plugin-clipboard-manager";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import Color from "color";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BsCamera, BsMic } from "react-icons/bs";
@@ -13,15 +12,6 @@ import { useTheme } from "@/components/theme-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  ColorPicker,
-  ColorPickerAlpha,
-  ColorPickerEyeDropper,
-  ColorPickerFormat,
-  ColorPickerHue,
-  ColorPickerOutput,
-  ColorPickerSelection,
-} from "@/components/ui/color-picker";
 import {
   Dialog,
   DialogContent,
@@ -33,11 +23,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -48,12 +33,7 @@ import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { useLanguage } from "@/hooks/use-language";
 import type { PermissionType } from "@/hooks/use-permissions";
 import { usePermissions } from "@/hooks/use-permissions";
-import {
-  getThemeByColors,
-  getThemeById,
-  THEME_VARIABLES,
-  THEMES,
-} from "@/lib/themes";
+import { openLookPicker } from "@/lib/look";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 import { RippleButton } from "./ui/ripple";
@@ -67,11 +47,6 @@ interface AppSettings {
   api_token?: string;
   disable_auto_updates?: boolean;
   keep_decrypted_profiles_in_ram?: boolean;
-}
-
-interface CustomThemeState {
-  selectedThemeId: string | null;
-  colors: Record<string, string>;
 }
 
 interface PermissionInfo {
@@ -111,10 +86,6 @@ export function SettingsDialog({
     api_port: 10108,
     api_token: undefined,
   });
-  const [customThemeState, setCustomThemeState] = useState<CustomThemeState>({
-    selectedThemeId: null,
-    colors: {},
-  });
   const [isDefaultBrowser, setIsDefaultBrowser] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -144,7 +115,8 @@ export function SettingsDialog({
   } | null>(null);
 
   const { t } = useTranslation();
-  const { setTheme } = useTheme();
+  // тема оформления сейчас (подпись пункта «Оформление»)
+  const { skin: lookSkin } = useTheme();
   const {
     requestPermission,
     isMicrophoneAccessGranted,
@@ -219,35 +191,8 @@ export function SettingsDialog({
     setIsLoading(true);
     try {
       const appSettings = await invoke<AppSettings>("get_app_settings");
-      const tokyoNightTheme = getThemeById("tokyo-night");
-      if (!tokyoNightTheme) {
-        throw new Error("Tokyo Night theme not found");
-      }
-      const merged: AppSettings = {
-        ...appSettings,
-        custom_theme:
-          appSettings.custom_theme &&
-          Object.keys(appSettings.custom_theme).length > 0
-            ? appSettings.custom_theme
-            : tokyoNightTheme.colors,
-      };
-      setSettings(merged);
-      setOriginalSettings(merged);
-
-      // Initialize custom theme state
-      if (merged.theme === "custom" && merged.custom_theme) {
-        const matchingTheme = getThemeByColors(merged.custom_theme);
-        setCustomThemeState({
-          selectedThemeId: matchingTheme?.id ?? null,
-          colors: merged.custom_theme,
-        });
-      } else if (merged.theme === "custom") {
-        // Initialize with Tokyo Night if no custom theme exists
-        setCustomThemeState({
-          selectedThemeId: "tokyo-night",
-          colors: tokyoNightTheme.colors,
-        });
-      }
+      setSettings(appSettings);
+      setOriginalSettings(appSettings);
       // Check E2E password status
       try {
         const hasPassword = await invoke<boolean>("check_has_e2e_password");
@@ -272,20 +217,6 @@ export function SettingsDialog({
     } finally {
       setIsLoading(false);
     }
-  }, []);
-
-  const applyCustomTheme = useCallback((vars: Record<string, string>) => {
-    const root = document.documentElement;
-    Object.entries(vars).forEach(([k, v]) => {
-      root.style.setProperty(k, v, "important");
-    });
-  }, []);
-
-  const clearCustomTheme = useCallback(() => {
-    const root = document.documentElement;
-    THEME_VARIABLES.forEach(({ key }) => {
-      root.style.removeProperty(key as string);
-    });
   }, []);
 
   const loadPermissions = useCallback(() => {
@@ -402,71 +333,15 @@ export function SettingsDialog({
   const handleSave = useCallback(async () => {
     setIsSaving(true);
     try {
-      // Update settings with current custom theme state
-      let settingsToSave: AppSettings = {
-        ...settings,
-        custom_theme:
-          settings.theme === "custom"
-            ? customThemeState.colors
-            : settings.custom_theme,
-      };
-
-      console.log("[settings-dialog] Saving settings:", {
-        theme: settingsToSave.theme,
-        hasCustomTheme: !!settingsToSave.custom_theme,
-        customThemeKeys: settingsToSave.custom_theme
-          ? Object.keys(settingsToSave.custom_theme).length
-          : 0,
-      });
-
+      // тему здесь не меняют: оформление записывает save_look (лист «Оформление»), а save_app_settings оставляет
+      // записанное на диске
       const savedSettings = await invoke<AppSettings>("save_app_settings", {
-        settings: settingsToSave,
-      });
-
-      console.log("[settings-dialog] Saved settings response:", {
-        theme: savedSettings.theme,
-        hasCustomTheme: !!savedSettings.custom_theme,
-        customThemeKeys: savedSettings.custom_theme
-          ? Object.keys(savedSettings.custom_theme).length
-          : 0,
+        settings,
       });
 
       // Update settings with any generated tokens
       setSettings(savedSettings);
-      settingsToSave = savedSettings;
-      // Pass the actual theme value through. Calling setTheme("dark") here
-      // when the user is on "custom" pushes the provider state to "dark",
-      // which triggers its clear-custom-vars effect and wipes the CSS
-      // variables we set just below — that's the bug where saving a custom
-      // theme made it disappear until the app was restarted.
-      setTheme(settings.theme);
-
-      // Apply or clear custom variables only on Save
-      if (settings.theme === "custom") {
-        if (Object.keys(customThemeState.colors).length > 0) {
-          try {
-            const root = document.documentElement;
-            // Clear any previous custom vars first
-            THEME_VARIABLES.forEach(({ key }) => {
-              root.style.removeProperty(key as string);
-            });
-            Object.entries(customThemeState.colors).forEach(([k, v]) => {
-              root.style.setProperty(k, v, "important");
-            });
-          } catch {
-            /* empty */
-          }
-        }
-      } else {
-        try {
-          const root = document.documentElement;
-          THEME_VARIABLES.forEach(({ key }) => {
-            root.style.removeProperty(key as string);
-          });
-        } catch {
-          /* empty */
-        }
-      }
+      const settingsToSave = savedSettings;
 
       // Save language if changed
       if (selectedLanguage !== originalLanguage) {
@@ -494,15 +369,7 @@ export function SettingsDialog({
     } finally {
       setIsSaving(false);
     }
-  }, [
-    onClose,
-    setTheme,
-    settings,
-    customThemeState,
-    selectedLanguage,
-    originalLanguage,
-    changeLanguage,
-  ]);
+  }, [onClose, settings, selectedLanguage, originalLanguage, changeLanguage]);
 
   const updateSetting = useCallback(
     (
@@ -515,37 +382,8 @@ export function SettingsDialog({
   );
 
   const handleClose = useCallback(() => {
-    // Restore original theme when closing without saving
-    if (originalSettings.theme === "custom" && originalSettings.custom_theme) {
-      applyCustomTheme(originalSettings.custom_theme);
-    } else {
-      clearCustomTheme();
-    }
-
-    // Reset custom theme state to original
-    if (originalSettings.theme === "custom" && originalSettings.custom_theme) {
-      const matchingTheme = getThemeByColors(originalSettings.custom_theme);
-      setCustomThemeState({
-        selectedThemeId: matchingTheme?.id ?? null,
-        colors: originalSettings.custom_theme,
-      });
-    }
-
     onClose();
-  }, [
-    originalSettings.theme,
-    originalSettings.custom_theme,
-    applyCustomTheme,
-    clearCustomTheme,
-    onClose,
-  ]);
-
-  // Only clear custom theme when switching away from custom, don't apply live changes
-  useEffect(() => {
-    if (settings.theme !== "custom") {
-      clearCustomTheme();
-    }
-  }, [settings.theme, clearCustomTheme]);
+  }, [onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -617,15 +455,8 @@ export function SettingsDialog({
 
   // Check if settings have changed (excluding default browser setting)
   const hasChanges =
-    settings.theme !== originalSettings.theme ||
     settings.api_enabled !== originalSettings.api_enabled ||
     selectedLanguage !== originalLanguage ||
-    (settings.theme === "custom" &&
-      JSON.stringify(customThemeState.colors) !==
-        JSON.stringify(originalSettings.custom_theme ?? {})) ||
-    (settings.theme !== "custom" &&
-      JSON.stringify(settings.custom_theme ?? {}) !==
-        JSON.stringify(originalSettings.custom_theme ?? {})) ||
     settings.disable_auto_updates !== originalSettings.disable_auto_updates;
 
   return (
@@ -650,175 +481,42 @@ export function SettingsDialog({
                 {t("settings.appearance.title")}
               </Label>
 
+              {/* 12 тем оформления набора дизайна (как в Vice Me): тот же лист «Оформление», что по долгому нажатию
+                  кнопки темы в полосе слева. Выбор сохраняется сразу — в настройках программы (src/lib/look.ts). */}
               <div className="grid gap-2">
-                <Label htmlFor="theme-select" className="text-sm">
-                  {t("settings.appearance.theme")}
+                <Label htmlFor="look-open" className="text-sm">
+                  {t("settings.appearance.look")}
                 </Label>
-                <Select
-                  value={settings.theme}
-                  onValueChange={(value) => {
-                    updateSetting("theme", value);
-                    if (value === "custom") {
-                      const tokyoNightTheme = getThemeById("tokyo-night");
-                      if (tokyoNightTheme) {
-                        setCustomThemeState({
-                          selectedThemeId: "tokyo-night",
-                          colors: tokyoNightTheme.colors,
-                        });
-                      }
-                    }
+                <Button
+                  id="look-open"
+                  type="button"
+                  variant="outline"
+                  className="justify-between"
+                  onClick={() => {
+                    openLookPicker();
                   }}
                 >
-                  <SelectTrigger id="theme-select">
-                    <SelectValue
-                      placeholder={t("settings.appearance.selectTheme")}
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="size-3 rounded-full shrink-0"
+                      style={{ background: lookSkin?.accent }}
                     />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="light">
-                      {t("settings.appearance.light")}
-                    </SelectItem>
-                    <SelectItem value="dark">
-                      {t("settings.appearance.dark")}
-                    </SelectItem>
-                    <SelectItem value="system">
-                      {t("settings.appearance.system")}
-                    </SelectItem>
-                    <SelectItem value="vice-night">
-                      {t("settings.appearance.viceNight")}
-                    </SelectItem>
-                    <SelectItem value="vice-day">
-                      {t("settings.appearance.viceDay")}
-                    </SelectItem>
-                    <SelectItem value="custom">
-                      {t("common.labels.custom")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                    <span className="truncate">
+                      {lookSkin && window.CvSkins
+                        ? window.CvSkins.title(lookSkin)
+                        : t("settings.appearance.theme")}
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground text-xs shrink-0">
+                    {t("settings.appearance.lookChoose")}
+                  </span>
+                </Button>
               </div>
 
               <p className="text-xs text-muted-foreground">
-                {t("settings.appearance.themeDescription")}
+                {t("settings.appearance.lookDescription")}
               </p>
-
-              {settings.theme === "custom" && (
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="theme-preset-select"
-                      className="text-sm font-medium"
-                    >
-                      {t("settings.appearance.themePreset")}
-                    </Label>
-                    <Select
-                      value={customThemeState.selectedThemeId ?? "custom"}
-                      onValueChange={(value) => {
-                        if (value === "custom") {
-                          setCustomThemeState((prev) => ({
-                            ...prev,
-                            selectedThemeId: null,
-                          }));
-                        } else {
-                          const theme = getThemeById(value);
-                          if (theme) {
-                            setCustomThemeState({
-                              selectedThemeId: value,
-                              colors: theme.colors,
-                            });
-                          }
-                        }
-                      }}
-                    >
-                      <SelectTrigger id="theme-preset-select">
-                        <SelectValue
-                          placeholder={t(
-                            "settings.appearance.selectThemePreset",
-                          )}
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {THEMES.map((theme) => (
-                          <SelectItem key={theme.id} value={theme.id}>
-                            {theme.name}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="custom">
-                          {t("settings.appearance.yourOwn")}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="text-sm font-medium">
-                    {t("settings.appearance.customColors")}
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-3">
-                    {THEME_VARIABLES.map(({ key, label }) => {
-                      const colorValue =
-                        customThemeState.colors[key] ?? "#000000";
-                      return (
-                        <div
-                          key={key}
-                          className="flex flex-col gap-1 items-center"
-                        >
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <button
-                                type="button"
-                                aria-label={label}
-                                className="size-8 rounded-md border shadow-sm cursor-pointer"
-                                style={{ backgroundColor: colorValue }}
-                              />
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="w-[320px] p-3"
-                              sideOffset={6}
-                            >
-                              <ColorPicker
-                                className="p-3 rounded-md border shadow-sm bg-background"
-                                value={colorValue}
-                                onColorChange={([r, g, b, a]) => {
-                                  const next = Color({ r, g, b }).alpha(a);
-                                  const nextStr = next.hexa();
-                                  const newColors = {
-                                    ...customThemeState.colors,
-                                    [key]: nextStr,
-                                  };
-
-                                  // Check if colors match any preset theme
-                                  const matchingTheme =
-                                    getThemeByColors(newColors);
-
-                                  setCustomThemeState({
-                                    selectedThemeId: matchingTheme?.id ?? null,
-                                    colors: newColors,
-                                  });
-                                }}
-                              >
-                                <ColorPickerSelection className="h-36 rounded" />
-                                <div className="flex gap-3 items-center mt-3">
-                                  <ColorPickerEyeDropper />
-                                  <div className="grid gap-1 w-full">
-                                    <ColorPickerHue />
-                                    <ColorPickerAlpha />
-                                  </div>
-                                </div>
-                                <div className="flex gap-2 items-center mt-3">
-                                  <ColorPickerOutput />
-                                  <ColorPickerFormat />
-                                </div>
-                              </ColorPicker>
-                            </PopoverContent>
-                          </Popover>
-                          <div className="text-[10px] text-muted-foreground text-center leading-tight">
-                            {label}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Language Section */}

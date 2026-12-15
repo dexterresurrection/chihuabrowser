@@ -110,6 +110,14 @@ i18n.use(initReactI18next).init({
   },
 });
 
+if (typeof document !== "undefined") {
+  // язык страницы — и для набора дизайна (лист «Оформление», кнопка темы подписаны по-русски или по-английски)
+  i18n.on("languageChanged", (lng) => {
+    if (lng && document.documentElement.lang !== lng)
+      document.documentElement.lang = lng;
+  });
+}
+
 if (typeof window !== "undefined") {
   window.addEventListener("chihua-line", (e) => {
     const vice = (e as CustomEvent<string>).detail === "vice";

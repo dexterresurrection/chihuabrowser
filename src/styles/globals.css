@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* 12 тем оформления набора дизайна (как в Vice Me): переменные shadcn по теме — генерирует scripts/skins_css.py */
+@import "./skins.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -142,16 +144,17 @@
   --chart-5: oklch(0.645 0.246 16.439);
 }
 
-/* окна: синий градиент сверху вниз и стальная рамка, как в меню классических JRPG */
-.dark .bg-card,
-.dark .bg-popover {
+/* окна: синий градиент сверху вниз и стальная рамка, как в меню классических JRPG (без набора дизайна; с ним —
+   12 тем оформления ниже) */
+html.dark:not(.cv-skin) .bg-card,
+html.dark:not(.cv-skin) .bg-popover {
   background-image: linear-gradient(180deg, #4266c8 0%, #101f6e 100%);
 }
-.dark .bg-card.border,
-.dark .bg-popover.border {
+html.dark:not(.cv-skin) .bg-card.border,
+html.dark:not(.cv-skin) .bg-popover.border {
   border-color: #e2e6f1;
 }
-.dark body {
+html.dark:not(.cv-skin) body {
   background-image: radial-gradient(120% 90% at 50% 0%, #0d1440, #060a1f 70%);
 }
 
@@ -191,17 +194,17 @@ html.dark.vice-night {
   --sidebar-ring: #00e5ff;
 }
 /* окна: глянец и двойной обод — снаружи маджента, внутри циан */
-html.dark.vice-night .bg-card,
-html.dark.vice-night .bg-popover {
+html.dark.vice-night:not(.cv-skin) .bg-card,
+html.dark.vice-night:not(.cv-skin) .bg-popover {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 38%),
     linear-gradient(180deg, #22105c 0%, #160a3d 100%);
 }
-html.dark.vice-night .bg-card.border,
-html.dark.vice-night .bg-popover.border {
+html.dark.vice-night:not(.cv-skin) .bg-card.border,
+html.dark.vice-night:not(.cv-skin) .bg-popover.border {
   border-color: #ff2bd6;
   box-shadow: inset 0 0 0 1px #00e5ff, 0 0 18px rgba(255, 43, 214, 0.35);
 }
-html.dark.vice-night body {
+html.dark.vice-night:not(.cv-skin) body {
   background-image:
     radial-gradient(90% 55% at 50% 108%, rgba(255, 122, 26, 0.8), rgba(255, 43, 214, 0.4) 40%, transparent 72%),
     linear-gradient(180deg, #07041c 0%, #170b45 55%, #4a0f7a 100%);
@@ -242,18 +245,93 @@ html.vice-day {
   --sidebar-border: #8edcf2;
   --sidebar-ring: #007c99;
 }
-html.vice-day .bg-card,
-html.vice-day .bg-popover {
+html.vice-day:not(.cv-skin) .bg-card,
+html.vice-day:not(.cv-skin) .bg-popover {
   background-image: linear-gradient(180deg, #ffffff 0%, #e9f9ff 100%);
 }
-html.vice-day .bg-card.border,
-html.vice-day .bg-popover.border {
+html.vice-day:not(.cv-skin) .bg-card.border,
+html.vice-day:not(.cv-skin) .bg-popover.border {
   border-color: #d4116f;
   box-shadow: inset 0 0 0 1px #00e5ff;
 }
-html.vice-day body {
+html.vice-day:not(.cv-skin) body {
   background-image: linear-gradient(180deg, #18c4ff 0%, #7fe3ff 45%, #e6fbff 100%);
   background-attachment: fixed;
+}
+
+
+/* ── 12 тем оформления набора дизайна (public/cv/cv-skins.js, как в Vice Me) ──
+   Небо темы с движением и сценой рисует слой .cvsk-bg под страницей (src/lib/look.ts); <html> и <body> прозрачные
+   (cv-skins.css). Здесь: свои сплошные подложки сняты, шапка и полоса слева — стекло темы, список профилей — окно темы
+   (стекло с рамкой-градиентом) ровно по строкам, ниже видно небо и сцену. Окна ввода (диалоги, «рабочие» страницы) —
+   сплошная поверхность темы (--background), без движения за полями. Цвета — переменные src/styles/skins.css. */
+html.cvsk-on .chihua-root,
+html.cvsk-on .chihua-root main {
+  background: transparent;
+}
+html.cvsk-on .chihua-header {
+  background: var(--sk-glass);
+  border-bottom-color: var(--border);
+}
+html.cvsk-on .chihua-rail {
+  background: var(--sk-glass);
+  border-right-color: var(--border);
+}
+/* список профилей: окно темы по строкам */
+html.cvsk-on .chihua-panel {
+  background: var(--sk-glass-bg) padding-box, var(--sk-border) border-box;
+  border: var(--sk-border-w) solid transparent;
+  border-radius: 14px;
+  color: var(--sk-text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.28);
+}
+html.cvsk-on .chihua-panel > table > thead {
+  background: transparent;
+}
+html.cvsk-on .chihua-panel > table > thead th {
+  background: var(--sk-surface);
+}
+html.cvsk-on .chihua-panel > table > thead th:first-child {
+  border-top-left-radius: 12px;
+}
+html.cvsk-on .chihua-panel > table > thead th:last-child {
+  border-top-right-radius: 12px;
+}
+/* окна ввода: сплошная поверхность в рамке темы */
+html.cvsk-on [data-slot="dialog-content"] {
+  background: linear-gradient(var(--sk-surface), var(--sk-surface)) padding-box, var(--sk-border) border-box;
+  border: var(--sk-border-w) solid transparent;
+  color: var(--sk-text);
+}
+/* карточки (сервисы, zapret, плашки) — стекло темы */
+html.cvsk-on .chihua-root .bg-card:not(.chihua-header) {
+  background-color: var(--sk-glass);
+}
+/* кнопка темы набора в полосе слева: размер кнопок полосы */
+.chihua-theme-slot .cvt {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+.chihua-theme-slot .cvt:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.chihua-theme-slot .cvt svg {
+  width: 16px;
+  height: 16px;
+}
+.chihua-theme-slot .cvt i {
+  right: 1px;
+  bottom: 1px;
+  width: 7px;
+  height: 7px;
+}
+/* лист «Оформление» на широком окне — по центру снизу, не во всю ширину */
+.cvsk-sheet {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
 @layer base {

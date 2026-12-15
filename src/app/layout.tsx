@@ -20,6 +20,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* 12 тем оформления набора дизайна (как в Vice Me): файлы набора без правок в public/cv; до первой отрисовки.
+            Выбор хранит программа (src/lib/look.ts → настройки Tauri). */}
+        <link rel="stylesheet" href="/cv/cv-xmas.css" />
+        <link rel="stylesheet" href="/cv/cv-skins.css" />
+        <script src="/cv/cv-theme.js" />
+        <script src="/cv/cv-xmas.js" />
+        <script src="/cv/cv-skins.js" />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-hidden bg-background`}
       >

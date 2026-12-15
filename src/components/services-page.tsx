@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ZapretCard } from "@/components/zapret-card";
 import type { CvAppsApi } from "@/lib/cv-apps";
 import type { CvLoaderHandle, CvLoadersApi } from "@/lib/cv-loader";
+import { hostLook, withLook } from "@/lib/look";
 
 /** Модули наших сервисов в левом меню Chihua: всё открывается внутри окна. */
 export type ServiceId =
@@ -120,24 +121,20 @@ function AppsPlate() {
   return <div ref={el} />;
 }
 
-/** Тема программы для модуля (правило набора: тему модуля задаёт хост). */
-function hostTheme(): string {
-  const c = document.documentElement.classList;
-  if (c.contains("vice-day")) return "vice-day";
-  if (c.contains("vice")) return "vice-night";
-  return c.contains("light") ? "light" : "dark";
-}
-
 /** Веб-модуль: дочерний WebView точно над этим блоком; уходим со страницы — модуль прячется, но живёт. */
 function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
-  // адрес с темой хоста — один раз на открытие; дальше тему передаёт service_view_theme
-  const [url] = useState(() => `${base}?cv_theme=${hostTheme()}`);
+  // правило набора: тему модуля задаёт хост — адрес с темой, праздником и темой оформления (?cv_theme=&cv_season=
+  // &cv_skin=) один раз на открытие; дальше тему передаёт service_view_theme
+  const [url] = useState(() => withLook(base));
   useEffect(() => {
-    // тему сменили: классы на <html> меняет theme-provider
+    // тему сменили: классы на <html> меняет набор дизайна (src/lib/look.ts)
+    let last = "";
     const tell = () => {
-      void invoke("service_view_theme", { theme: hostTheme() }).catch(
-        () => undefined,
-      );
+      const look = hostLook();
+      const key = JSON.stringify(look);
+      if (key === last) return;
+      last = key;
+      void invoke("service_view_theme", look).catch(() => undefined);
     };
     tell();
     const mo = new MutationObserver(tell);

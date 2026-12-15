@@ -62,6 +62,18 @@ pub struct AppSettings {
   /// copy is always re-encrypted regardless of this flag.
   #[serde(default)]
   pub keep_decrypted_profiles_in_ram: bool,
+  /// Оформление — 12 тем набора дизайна (как в Vice Me): базовая тема — `theme` ("dark", "ff7", "vice-night",
+  /// "vice-day", "light"), праздник "on" | "off", «Снег и огоньки», id темы оформления и отметка «поздравление
+  /// показано сегодня». Пишет их только save_look; save_app_settings оставляет записанные (окно настроек и другие
+  /// держат копию с момента открытия — она не должна возвращать прежнюю тему).
+  #[serde(default)]
+  pub season: Option<String>,
+  #[serde(default)]
+  pub season_fx: Option<bool>,
+  #[serde(default)]
+  pub skin: Option<String>,
+  #[serde(default)]
+  pub season_greet: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -99,6 +111,10 @@ impl Default for AppSettings {
       onboarding_completed: false,
       disable_auto_updates: false,
       keep_decrypted_profiles_in_ram: false,
+      season: None,
+      season_fx: None,
+      skin: None,
+      season_greet: None,
     }
   }
 }
@@ -823,6 +839,7 @@ pub async fn save_app_settings(
   if let Ok(content) = std::fs::read_to_string(manager.get_settings_file()) {
     if let Ok(current) = serde_json::from_str::<AppSettings>(&content) {
       settings.window_resize_warning_dismissed = current.window_resize_warning_dismissed;
+      keep_look(&mut settings, &current);
     }
   }
 
@@ -845,6 +862,89 @@ pub async fn save_app_settings(
     .map_err(|e| format!("Failed to save settings: {e}"))?;
 
   Ok(settings)
+}
+
+/// Оформление уже на диске важнее того, что прислало окно настроек: выбор темы пишет только save_look.
+fn keep_look(settings: &mut AppSettings, current: &AppSettings) {
+  settings.theme = current.theme.clone();
+  settings.season = current.season.clone();
+  settings.season_fx = current.season_fx;
+  settings.skin = current.skin.clone();
+  settings.season_greet = current.season_greet.clone();
+}
+
+/// Часть оформления, которую сменил человек (кнопка темы, лист «Оформление», «Снег и огоньки»): только эти поля.
+#[derive(Debug, Default, Deserialize)]
+pub struct LookPatch {
+  #[serde(default)]
+  pub theme: Option<String>,
+  #[serde(default)]
+  pub season: Option<String>,
+  #[serde(default)]
+  pub season_fx: Option<bool>,
+  #[serde(default)]
+  pub skin: Option<String>,
+  #[serde(default)]
+  pub season_greet: Option<String>,
+}
+
+const LOOK_THEMES: [&str; 5] = ["dark", "ff7", "vice-night", "vice-day", "light"];
+const LOOK_SKINS: [&str; 12] = [
+  "vice-night",
+  "vice-day",
+  "vice-sunset",
+  "vice-ocean",
+  "vice-noir",
+  "vice-tropics",
+  "vice-xmas-night",
+  "vice-xmas-day",
+  "dark",
+  "ff7",
+  "xmas-night",
+  "xmas-day",
+];
+
+/// Применить часть оформления к настройкам; непонятное значение не записывается.
+fn apply_look(settings: &mut AppSettings, look: &LookPatch) {
+  if let Some(t) = look.theme.as_deref() {
+    if LOOK_THEMES.contains(&t) {
+      settings.theme = t.to_string();
+    }
+  }
+  if let Some(m) = look.season.as_deref() {
+    if m == "on" || m == "off" {
+      settings.season = Some(m.to_string());
+    }
+  }
+  if let Some(fx) = look.season_fx {
+    settings.season_fx = Some(fx);
+  }
+  if let Some(id) = look.skin.as_deref() {
+    if id.is_empty() {
+      settings.skin = None;
+    } else if LOOK_SKINS.contains(&id) {
+      settings.skin = Some(id.to_string());
+    }
+  }
+  if let Some(g) = look.season_greet.as_deref() {
+    settings.season_greet = Some(g.chars().take(40).collect());
+  }
+}
+
+/// Сохранить выбор оформления (тема, праздник, тема оформления) в настройках программы — не в localStorage страницы.
+#[tauri::command]
+pub async fn save_look(look: LookPatch) -> Result<(), String> {
+  let manager = SettingsManager::instance();
+  let mut settings = manager
+    .load_settings()
+    .map_err(|e| format!("Failed to load settings: {e}"))?;
+  apply_look(&mut settings, &look);
+  // токены в файл настроек не пишутся (как в save_app_settings)
+  settings.api_token = None;
+  settings.mcp_token = None;
+  manager
+    .save_settings(&settings)
+    .map_err(|e| format!("Failed to save settings: {e}"))
 }
 
 /// Read the most recent N log files concatenated into a single string,
@@ -1196,6 +1296,10 @@ mod tests {
       onboarding_completed: false,
       disable_auto_updates: false,
       keep_decrypted_profiles_in_ram: false,
+      season: None,
+      season_fx: None,
+      skin: None,
+      season_greet: None,
     };
 
     let save_result = manager.save_settings(&test_settings);
@@ -1307,5 +1411,54 @@ mod tests {
         .ends_with("table_sorting.json"),
       "Sorting file should end with table_sorting.json"
     );
+  }
+
+  #[test]
+  fn look_patch_and_kept_by_settings_window() {
+    let (manager, _temp_dir, _guard) = create_test_settings_manager();
+    // выбор человека: «Vice закат» = тема vice-night + праздник выкл + id
+    let mut s = manager.load_settings().unwrap();
+    apply_look(
+      &mut s,
+      &LookPatch {
+        theme: Some("vice-night".into()),
+        season: Some("off".into()),
+        season_fx: Some(false),
+        skin: Some("vice-sunset".into()),
+        season_greet: Some("Mon Dec 15 2026".into()),
+      },
+    );
+    manager.save_settings(&s).unwrap();
+    let on_disk = manager.load_settings().unwrap();
+    assert_eq!(on_disk.theme, "vice-night");
+    assert_eq!(on_disk.season.as_deref(), Some("off"));
+    assert_eq!(on_disk.season_fx, Some(false));
+    assert_eq!(on_disk.skin.as_deref(), Some("vice-sunset"));
+
+    // непонятное не записывается, пустой id — сброс
+    let mut bad = on_disk.clone();
+    apply_look(
+      &mut bad,
+      &LookPatch { theme: Some("custom".into()), season: Some("auto".into()), skin: Some("tokyo".into()), ..Default::default() },
+    );
+    assert_eq!(bad.theme, "vice-night");
+    assert_eq!(bad.season.as_deref(), Some("off"));
+    assert_eq!(bad.skin.as_deref(), Some("vice-sunset"));
+    apply_look(&mut bad, &LookPatch { skin: Some(String::new()), ..Default::default() });
+    assert_eq!(bad.skin, None);
+
+    // окно настроек прислало старую копию (тема dark, без id) — записанное оформление остаётся
+    let mut stale = AppSettings { theme: "dark".into(), language: Some("ru".into()), ..Default::default() };
+    keep_look(&mut stale, &on_disk);
+    assert_eq!(stale.theme, "vice-night");
+    assert_eq!(stale.skin.as_deref(), Some("vice-sunset"));
+    assert_eq!(stale.season_fx, Some(false));
+    assert_eq!(stale.language.as_deref(), Some("ru"));
+
+    // старый файл без новых полей читается: праздник и id — пусто
+    let old: AppSettings = serde_json::from_str(r#"{"theme":"vice-day","set_as_default_browser":false}"#).unwrap();
+    assert_eq!(old.theme, "vice-day");
+    assert_eq!(old.skin, None);
+    assert_eq!(old.season, None);
   }
 }
