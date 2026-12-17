@@ -205,9 +205,9 @@ html.cvsk-on { background: var(--sk-sky-bottom) !important; }
 html.cvsk-on body { background: transparent !important; }
 /* фон рисует слой темы: свои фоны тем (vice.css: сцена, сканлайны) и картинка праздника (cv-xmas.css) под ним не нужны */
 html.cvsk-on body::before, html.cvsk-on body::after { content: none !important; display: none !important; }
-.cvsk-bg { position: fixed; inset: 0; z-index: var(--cvsk-z, -1); pointer-events: none; overflow: hidden; contain: strict; }
+.cvsk-bg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: var(--cvsk-z, -1); pointer-events: none; overflow: hidden; contain: strict; }
 .cvsk-bg:not(.cvsk-page) { position: absolute; z-index: 0; border-radius: inherit; }
-.cvsk-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cvsk-bg canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
 
 .cvsk-win {
   background: var(--sk-glass-bg) padding-box, var(--sk-border) border-box;
@@ -221,7 +221,7 @@ html.cvsk-on body::before, html.cvsk-on body::after { content: none !important; 
 
 /* лист «Оформление» (CvSkins.picker) — как «⋯ → Оформление» в Vice Me */
 .cvsk-sheet-wrap {
-  position: fixed; inset: 0; z-index: 2147481500; display: flex; align-items: flex-end; justify-content: center;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147481500; display: flex; align-items: flex-end; justify-content: center;
   background: rgba(0, 0, 0, .6);
   font: 14px/1.3 var(--cvsk-font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
 }

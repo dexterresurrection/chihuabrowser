@@ -97,6 +97,11 @@ jobs:
       # оформление: выбор хранится в настройках программы, окно настроек его не затирает; тема модулям
       - working-directory: src-tauri
         run: 'cargo test --lib look_'
+      # 0.27.3: аккаунт Vice VPN или Cloud VPN (прежний сеанс — Cloud), вся линейка программ для Windows
+      - working-directory: src-tauri
+        run: 'cargo test --lib account_'
+      - working-directory: src-tauri
+        run: 'cargo test --lib lineup_'
 
   windows:
     needs: [secrets, tunnel, frontend, backend]

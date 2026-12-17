@@ -2153,6 +2153,8 @@ pub fn run() {
       cloudvpn::cloudvpn_status,
       cloudvpn::cloudvpn_sync_servers,
       cloudvpn::cloudvpn_logout,
+      cloudvpn::cloudvpn_set_account,
+      cloudvpn::cloudvpn_account,
       zapret::zapret_status,
       zapret::zapret_set,
       services::service_view_show,

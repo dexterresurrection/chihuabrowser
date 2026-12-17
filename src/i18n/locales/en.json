@@ -2088,7 +2088,9 @@
     "cancel": "Cancel",
     "deviceExpired": "Time to approve ran out, start again",
     "signedIn": "Signed in",
-    "orEmail": "Or with email:"
+    "orEmail": "Or with email:",
+    "accountHint": "The accounts are separate: choose the one with your subscription or bot @{{bot}}.",
+    "viaBrowserVice": "Sign in on the website: email"
   },
   "chihuaForm": {
     "os": "System in the fingerprint",

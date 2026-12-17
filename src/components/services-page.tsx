@@ -11,6 +11,7 @@ import {
   LuRefreshCw,
 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { showErrorToast } from "@/lib/toast-utils";
 import { ZapretCard } from "@/components/zapret-card";
 import type { CvAppsApi } from "@/lib/cv-apps";
 import type { CvLoaderHandle, CvLoadersApi } from "@/lib/cv-loader";
@@ -38,19 +39,29 @@ export const SERVICE_IDS: ServiceId[] = [
 
 const CABINET = "https://cabinet.zjd.uk";
 
-// web — страница, открывается дочерним WebView в области страницы; app — программа без веб-версии
+// web — путь на сайте кабинета аккаунта (Cloud VPN — cabinet.zjd.uk, Vice VPN — vice.zjd.uk; 0.27.3), открывается
+// дочерним WebView в области страницы; app — программа без веб-версии
 const SERVICES: Record<
   ServiceId,
   { web?: string; products?: string[]; win?: string }
 > = {
-  cabinet: { web: `${CABINET}/` },
-  mail: { web: `${CABINET}/mail` },
+  cabinet: { web: "/" },
+  mail: { web: "/mail" },
   messenger: { products: ["messenger-win", "messenger"], win: "messenger" },
   social: { products: ["social-win", "social"], win: "social" },
   wallet: { products: ["wallet"], win: "wallet" },
   zapret: {},
   apps: {},
 };
+
+interface AppInfo {
+  id: string;
+  name: string;
+  installed: boolean;
+  version?: string | null;
+  /** продукты downloads.json этой программы (Vice и Cloud) */
+  products?: string[];
+}
 
 export function isServicePage(page: string): page is ServiceId {
   return (SERVICE_IDS as string[]).includes(page);
@@ -94,13 +105,22 @@ function ChaseLoader({ label }: { label: string }) {
   return <div ref={el} className="w-full max-w-md mx-auto pt-16 px-6" />;
 }
 
-/** Все наши приложения — общая плашка набора дизайна («Наши приложения» / «Vice apps» по теме), ссылки — в браузер системы. */
+/** Все наши приложения — общая плашка набора дизайна («Наши приложения» / «Vice apps» по теме): вся линейка для Windows
+ *  (владелец 16.12.2026); установленная программа — «Открыть» (запуск отсюда), нет — одна ссылка загрузки в браузер. */
 function AppsPlate() {
   const { i18n } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let dead = false;
-    void import("@/lib/cv-apps").then(() => {
+    // продукт downloads.json → программа на компьютере (Rust: services_apps)
+    const byProduct = new Map<string, string>();
+    const known = invoke<AppInfo[]>("services_apps")
+      .then((list) => {
+        for (const a of list)
+          if (a.installed) for (const p of a.products ?? []) byProduct.set(p, a.id);
+      })
+      .catch(() => undefined);
+    void Promise.all([import("@/lib/cv-apps"), known]).then(() => {
       const api = (globalThis as unknown as { CvApps?: CvAppsApi }).CvApps;
       if (!dead && el.current && api) {
         api.plate(el.current, {
@@ -109,6 +129,14 @@ function AppsPlate() {
           current: ["chihua", "miami"],
           open: (url) => {
             void openUrl(url);
+          },
+          installed: (key) => byProduct.has(key),
+          onItem: (item) => {
+            const id = byProduct.get(item.key);
+            if (id)
+              void invoke("services_open_app", { id }).catch((e: unknown) => {
+                showErrorToast(String(e));
+              });
           },
           lang: i18n.language === "ru" ? "ru" : "en",
         });
@@ -121,8 +149,32 @@ function AppsPlate() {
   return <div ref={el} />;
 }
 
-/** Веб-модуль: дочерний WebView точно над этим блоком; уходим со страницы — модуль прячется, но живёт. */
-function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
+/** Сайт кабинета аккаунта, которым вошли (без входа — выбранного на странице аккаунта). */
+function useCabinetOrigin(): string | null {
+  const [origin, setOrigin] = useState<string | null>(null);
+  useEffect(() => {
+    invoke<{ origin: string }>("cloudvpn_account")
+      .then((a) => {
+        setOrigin(a.origin);
+      })
+      .catch(() => {
+        setOrigin(CABINET);
+      });
+  }, []);
+  return origin;
+}
+
+/** Веб-модуль: дочерний WebView точно над этим блоком; уходим со страницы — модуль прячется, но живёт. Свой WebView
+ *  у каждого кабинета (view = модуль и сайт): после смены аккаунта не остаётся страница прежнего. */
+function WebModule({
+  id,
+  view,
+  url: base,
+}: {
+  id: ServiceId;
+  view: string;
+  url: string;
+}) {
   // правило набора: тему модуля задаёт хост — адрес с темой, праздником и темой оформления (?cv_theme=&cv_season=
   // &cv_skin=) один раз на открытие; дальше тему передаёт service_view_theme
   const [url] = useState(() => withLook(base));
@@ -154,7 +206,7 @@ function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
     const el = box.current;
     if (!el) return;
     let alive = true;
-    invoke("service_view_show", { id, url, bounds: rectOf(el) }).catch(
+    invoke("service_view_show", { id: view, url, bounds: rectOf(el) }).catch(
       (e: unknown) => {
         if (alive) setError(String(e));
       },
@@ -162,7 +214,7 @@ function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
     const update = () => {
       if (box.current) {
         void invoke("service_view_bounds", {
-          id,
+          id: view,
           bounds: rectOf(box.current),
         }).catch(() => undefined);
       }
@@ -176,7 +228,7 @@ function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
         void invoke("service_view_hide").catch(() => undefined);
       } else if (box.current) {
         void invoke("service_view_show", {
-          id,
+          id: view,
           url,
           bounds: rectOf(box.current),
         }).catch(() => undefined);
@@ -190,7 +242,7 @@ function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
       window.removeEventListener("chihua-overlay", onOverlay);
       void invoke("service_view_hide").catch(() => undefined);
     };
-  }, [id, url]);
+  }, [view, url]);
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -201,7 +253,7 @@ function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
           title={t("common.buttons.back")}
           aria-label={t("common.buttons.back")}
           onClick={() => {
-            void invoke("service_view_back", { id });
+            void invoke("service_view_back", { id: view });
           }}
         >
           <LuArrowLeft className="size-3.5" />
@@ -214,7 +266,7 @@ function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
           variant="ghost"
           title={t("services.home")}
           onClick={() => {
-            void invoke("service_view_reload", { id, url });
+            void invoke("service_view_reload", { id: view, url });
           }}
         >
           <LuHouse className="size-3.5" />
@@ -224,7 +276,7 @@ function WebModule({ id, url: base }: { id: ServiceId; url: string }) {
           variant="ghost"
           title={t("services.reload")}
           onClick={() => {
-            void invoke("service_view_reload", { id, url: null });
+            void invoke("service_view_reload", { id: view, url: null });
           }}
         >
           <LuRefreshCw className="size-3.5" />
@@ -264,12 +316,7 @@ interface Product {
   version?: string;
   files?: FileEntry[];
 }
-interface AppInfo {
-  id: string;
-  name: string;
-  installed: boolean;
-  version?: string | null;
-}
+
 
 function ProductCard({ product }: { product: Product }) {
   const { t } = useTranslation();
@@ -413,6 +460,13 @@ function AppModule({ id }: { id: ServiceId }) {
 
 export function ServicesPage({ id }: { id: ServiceId }) {
   const svc = SERVICES[id];
-  if (svc.web) return <WebModule key={id} id={id} url={svc.web} />;
+  const origin = useCabinetOrigin();
+  if (svc.web) {
+    if (!origin) return <div className="flex-1" />;
+    const view = `${id}-${origin.includes("vice") ? "vice" : "cloud"}`;
+    return (
+      <WebModule key={view} id={id} view={view} url={`${origin}${svc.web}`} />
+    );
+  }
   return <AppModule key={id} id={id} />;
 }

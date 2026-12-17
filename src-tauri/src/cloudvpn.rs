@@ -1,5 +1,7 @@
-//! Cloud VPN account inside the browser: sign in, and the servers of the subscription become proxies a profile can use.
-//! Each server runs on demand: chihua-tunnel starts xray with a local SOCKS5 port on 127.0.0.1.
+//! Cloud VPN or Vice VPN account inside the browser: sign in, and the servers of the subscription become proxies a profile
+//! can use. Each server runs on demand: chihua-tunnel starts xray with a local SOCKS5 port on 127.0.0.1.
+//! The two services have their own people, base and bot (owner 04.12.2026: «both accounts in every program»): the account
+//! is chosen before signing in; a session keeps the cabinet it came from.
 use crate::browser::ProxySettings;
 use crate::proxy_manager::PROXY_MANAGER;
 use crate::settings_manager::SettingsManager;
@@ -11,7 +13,10 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command as TokioCommand};
 use tokio::sync::Mutex as AsyncMutex;
 
-const API_BASES: [&str; 2] = ["https://cabinet.zjd.uk/api", "https://cabinet.0nn.us/api"];
+const CLOUD_BASES: [&str; 2] = ["https://cabinet.zjd.uk/api", "https://cabinet.0nn.us/api"];
+const VICE_BASES: [&str; 2] = ["https://vice.zjd.uk/api", "https://vicecabinet.0nn.us/api"];
+/// Аккаунт для нового входа, выбранный на странице аккаунта ("vice" или "cloud"); нет файла — по линии установки.
+const ACCOUNT_FILE: &str = "cloudvpn_account.txt";
 const PROXY_ID_PREFIX: &str = "cloudvpn-";
 const SESSION_FILE: &str = "cloudvpn_session.dat";
 const SERVERS_FILE: &str = "cloudvpn_servers.dat";
@@ -21,6 +26,54 @@ struct Session {
   email: String,
   access_token: String,
   refresh_token: String,
+  /// "vice" или "cloud"; сеансы до 0.27.3 — Cloud (другого входа не было)
+  #[serde(default)]
+  account: String,
+}
+
+/// Кабинет аккаунта: адреса API, имя, бот, имена сайта (окно кабинета пускает вход только им).
+pub struct Account {
+  pub id: &'static str,
+  pub title: &'static str,
+  pub bot: &'static str,
+  bases: [&'static str; 2],
+  pub hosts: [&'static str; 2],
+}
+
+pub const CLOUD: Account =
+  Account { id: "cloud", title: "Cloud VPN", bot: "CloudVPNsafebot", bases: CLOUD_BASES, hosts: ["cabinet.zjd.uk", "cabinet.0nn.us"] };
+pub const VICE: Account =
+  Account { id: "vice", title: "Vice VPN", bot: "vicevpnrobot", bases: VICE_BASES, hosts: ["vice.zjd.uk", "vicecabinet.0nn.us"] };
+
+fn account_of(id: &str) -> &'static Account {
+  if id == "vice" {
+    &VICE
+  } else {
+    &CLOUD
+  }
+}
+
+/// Аккаунт нового входа: выбранный человеком, иначе по линии установки (Vice Antidetect — Vice VPN).
+fn chosen_account() -> &'static Account {
+  match std::fs::read_to_string(path(ACCOUNT_FILE)).ok().as_deref().map(str::trim) {
+    Some("vice") => &VICE,
+    Some("cloud") => &CLOUD,
+    _ => {
+      if crate::brand::read().line == "vice" {
+        &VICE
+      } else {
+        &CLOUD
+      }
+    }
+  }
+}
+
+/// Аккаунт текущего входа, а без входа — выбранный для нового.
+pub fn current_account() -> &'static Account {
+  match load::<Session>(SESSION_FILE) {
+    Some(s) => account_of(&s.account),
+    None => chosen_account(),
+  }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -45,6 +98,10 @@ pub struct CloudVpnStatus {
   pub subscription_active: Option<bool>,
   pub subscription_end: Option<String>,
   pub servers: Vec<CloudVpnServer>,
+  /// "vice" или "cloud": кабинет входа (без входа — для нового), его имя и бот
+  pub account: String,
+  pub account_title: String,
+  pub account_bot: String,
 }
 
 lazy_static::lazy_static! {
@@ -104,7 +161,7 @@ async fn call(
 ) -> Result<(u16, serde_json::Value), String> {
   let client = http();
   let mut last = String::new();
-  for base in API_BASES {
+  for base in current_account().bases {
     let mut req = client.request(method.clone(), format!("{base}{path}"));
     if let Some(token) = token {
       req = req.bearer_auth(token);
@@ -137,8 +194,33 @@ fn store_tokens(email: &str, value: &serde_json::Value) -> Result<(), String> {
   let refresh = value.get("refresh_token").and_then(|v| v.as_str()).unwrap_or("");
   save(
     SESSION_FILE,
-    &Session { email: email.to_string(), access_token: access.to_string(), refresh_token: refresh.to_string() },
+    &Session {
+      email: email.to_string(),
+      access_token: access.to_string(),
+      refresh_token: refresh.to_string(),
+      // вход шёл в кабинет выбранного аккаунта
+      account: chosen_account().id.to_string(),
+    },
   )
+}
+
+/// Выбрать аккаунт сервиса для входа — только без входа (вход одного кабинета в другом ничего не значит).
+#[tauri::command]
+pub async fn cloudvpn_set_account(account: String) -> Result<(), String> {
+  if account != "vice" && account != "cloud" {
+    return Err("неизвестный аккаунт".into());
+  }
+  if load::<Session>(SESSION_FILE).is_some() {
+    return Err("Сначала выйдите из аккаунта".into());
+  }
+  let file = path(ACCOUNT_FILE);
+  if let Some(parent) = file.parent() {
+    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+  }
+  std::fs::write(file, &account).map_err(|e| e.to_string())?;
+  // код входа прежнего кабинета больше не нужен
+  *DEVICE_TOKEN.lock().await = None;
+  Ok(())
 }
 
 #[tauri::command]
@@ -209,7 +291,7 @@ pub async fn cloudvpn_device_poll() -> Result<String, String> {
         .map(str::to_string)
         .or_else(|| field("username").map(|u| format!("@{u}")))
         .or_else(|| field("first_name").map(str::to_string))
-        .unwrap_or_else(|| "Cloud VPN".to_string());
+        .unwrap_or_else(|| chosen_account().title.to_string());
       store_tokens(&name, &value)?;
       *DEVICE_TOKEN.lock().await = None;
       Ok("done".to_string())
@@ -224,7 +306,7 @@ pub async fn cloudvpn_device_poll() -> Result<String, String> {
 
 /// An API call as the signed-in user; refreshes the short-lived token once on 401.
 async fn authed(path: &str) -> Result<serde_json::Value, String> {
-  let mut session: Session = load(SESSION_FILE).ok_or("Войдите в аккаунт Cloud VPN")?;
+  let mut session: Session = load(SESSION_FILE).ok_or("Войдите в аккаунт")?;
   let (status, value) = call(reqwest::Method::GET, path, Some(&session.access_token), None).await?;
   if status != 401 {
     return if status >= 400 { Err(detail(&value, "Ошибка кабинета")) } else { Ok(value) };
@@ -268,8 +350,22 @@ pub async fn cloudvpn_status() -> Result<CloudVpnStatus, String> {
     .into_iter()
     .map(|s| CloudVpnServer { proxy_id: s.proxy_id, name: s.name, protocol: s.protocol })
     .collect();
+  let acc = match &session {
+    Some(s) => account_of(&s.account),
+    None => chosen_account(),
+  };
+  let (account, account_title, account_bot) = (acc.id.to_string(), acc.title.to_string(), acc.bot.to_string());
   let Some(session) = session else {
-    return Ok(CloudVpnStatus { logged_in: false, email: None, subscription_active: None, subscription_end: None, servers });
+    return Ok(CloudVpnStatus {
+      logged_in: false,
+      email: None,
+      subscription_active: None,
+      subscription_end: None,
+      servers,
+      account,
+      account_title,
+      account_bot,
+    });
   };
   let sub = authed("/cabinet/subscription").await.ok();
   let info = sub.as_ref().and_then(|v| v.get("subscription"));
@@ -279,6 +375,9 @@ pub async fn cloudvpn_status() -> Result<CloudVpnStatus, String> {
     subscription_active: info.and_then(|s| s.get("is_active")).and_then(|v| v.as_bool()),
     subscription_end: info.and_then(|s| s.get("end_date")).and_then(|v| v.as_str()).map(str::to_string),
     servers,
+    account,
+    account_title,
+    account_bot,
   })
 }
 
@@ -433,4 +532,26 @@ pub async fn cloudvpn_logout() -> Result<(), String> {
 /// Токен входа для модулей Chihua (кабинет внутри окна): кабинет сам восстановит по нему вход.
 pub fn session_refresh_token() -> Option<String> {
   load::<Session>(SESSION_FILE).map(|s| s.refresh_token).filter(|t| !t.is_empty())
+}
+
+/// Сайт кабинета аккаунта (входа, а без входа — выбранного) — модулям «Кабинет» и «Почта».
+#[tauri::command]
+pub async fn cloudvpn_account() -> Result<serde_json::Value, String> {
+  let a = current_account();
+  Ok(json!({ "account": a.id, "title": a.title, "bot": a.bot, "origin": format!("https://{}", a.hosts[0]) }))
+}
+
+#[cfg(test)]
+mod account_tests {
+  use super::*;
+
+  #[test]
+  fn account_old_session_is_cloud() {
+    // сеанс 0.27.2 и раньше — без поля account: это вход Cloud VPN
+    let old: Session = serde_json::from_str(r#"{"email":"a@b","access_token":"x","refresh_token":"y"}"#).unwrap();
+    assert_eq!(account_of(&old.account).id, "cloud");
+    assert_eq!(account_of("vice").bases[0], "https://vice.zjd.uk/api");
+    assert_eq!(account_of("").bases[0], "https://cabinet.zjd.uk/api");
+    assert_eq!(VICE.hosts, ["vice.zjd.uk", "vicecabinet.0nn.us"]);
+  }
 }

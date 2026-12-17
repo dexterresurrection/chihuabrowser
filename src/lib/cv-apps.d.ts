@@ -8,6 +8,10 @@ export interface CvAppsOptions {
   open?: (url: string) => void;
   lang?: "ru" | "en";
   replace?: boolean;
+  /** установленные программы (ключи продуктов downloads.json) — в окне «Открыть» вместо «Скачать» */
+  installed?: string[] | ((key: string) => boolean);
+  /** «Открыть» у установленной программы */
+  onItem?: (item: { key: string; title: string }) => void;
 }
 export interface CvAppsApi {
   plate(el: HTMLElement, opts?: CvAppsOptions): unknown;

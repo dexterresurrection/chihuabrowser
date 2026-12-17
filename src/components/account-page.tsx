@@ -27,7 +27,18 @@ interface CloudVpnStatus {
   subscription_active: boolean | null;
   subscription_end: string | null;
   servers: CloudVpnServer[];
+  /** «vice» или «cloud»: кабинет входа (без входа — выбранный для нового), его имя и бот */
+  account: string;
+  account_title: string;
+  account_bot: string;
 }
+
+// Аккаунты сервиса (владелец 04.12.2026: «оба аккаунта в каждой программе»): у Vice VPN и Cloud VPN свои люди, база и
+// бот. Имена — строками, не через перевод: подмена имён линии Vice (i18n) превратила бы «Cloud VPN» в «Vice VPN».
+const ACCOUNTS: { id: string; title: string }[] = [
+  { id: "vice", title: "Vice VPN" },
+  { id: "cloud", title: "Cloud VPN" },
+];
 
 interface DeviceLogin {
   user_code: string;
@@ -171,7 +182,9 @@ export function AccountPage({ isOpen, onClose, subPage }: AccountPageProps) {
               <LuCloud className="size-6" />
             </div>
             <div className="min-w-0">
-              <p className="font-medium">{t("cloudVpn.title")}</p>
+              <p className="font-medium">
+                {status?.account_title ?? t("cloudVpn.title")}
+              </p>
               <p className="text-sm text-muted-foreground truncate">
                 {status?.logged_in ? status.email : t("cloudVpn.subtitle")}
               </p>
@@ -180,6 +193,37 @@ export function AccountPage({ isOpen, onClose, subPage }: AccountPageProps) {
 
           {!status?.logged_in ? (
             <div className="flex flex-col gap-3">
+              {/* аккаунт сервиса — только без входа; вход идёт в кабинет выбранного */}
+              <div className="flex flex-col gap-1.5" data-testid="account-choice">
+                <div
+                  className="inline-flex rounded-md border p-0.5 gap-0.5 self-start"
+                  role="radiogroup"
+                >
+                  {ACCOUNTS.map((a) => (
+                    <Button
+                      key={a.id}
+                      size="sm"
+                      role="radio"
+                      aria-checked={status?.account === a.id}
+                      variant={status?.account === a.id ? "default" : "ghost"}
+                      disabled={!!device || busy}
+                      onClick={() => {
+                        if (status?.account === a.id) return;
+                        void run(() =>
+                          invoke("cloudvpn_set_account", { account: a.id }),
+                        );
+                      }}
+                    >
+                      {a.title}
+                    </Button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("cloudVpn.accountHint", {
+                    bot: status?.account_bot ?? "",
+                  })}
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button onClick={() => void startDevice("telegram")}>
                   {t("cloudVpn.viaTelegram")}
@@ -188,7 +232,9 @@ export function AccountPage({ isOpen, onClose, subPage }: AccountPageProps) {
                   variant="outline"
                   onClick={() => void startDevice("browser")}
                 >
-                  {t("cloudVpn.viaBrowser")}
+                  {status?.account === "vice"
+                    ? t("cloudVpn.viaBrowserVice")
+                    : t("cloudVpn.viaBrowser")}
                 </Button>
               </div>
               {device && (
