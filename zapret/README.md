@@ -1,7 +1,8 @@
 # zapret: стабильный интернет без VPN
 
 `zapretctl` — общий переключатель zapret для Chihua Browser, Cloud VPN для Windows и Cloud Browser: одна копия
-в `%ProgramData%\CloudVPN\zapret` и служба Windows `CloudVPNZapret`, какая бы из программ её ни включила.
+в `%ProgramData%\CloudVPN\zapret` и служба Windows `ViceVPNZapret` (с 17.12.2026; прежняя `CloudVPNZapret` — тоже своя,
+`zapretctl migrate` в установщике переводит её на новое имя), какая бы из программ её ни включила.
 
 - `bundle.py` собирает пакет: winws v72.9 из релиза [bol-van/zapret](https://github.com/bol-van/zapret) (MIT),
   стратегии, фейковые пакеты и списки [Flowseal 1.10.4](https://github.com/Flowseal/zapret-discord-youtube) (MIT),

@@ -260,7 +260,7 @@ jobs:
             Start-Sleep 3
             $s = Ctl @('status')
             if (-not $s.status.running) { throw 'not running after start' }
-            Get-CimInstance Win32_Service -Filter "Name='CloudVPNZapret'" | Format-List Name,State,StartMode,PathName | Out-String | Write-Host
+            Get-CimInstance Win32_Service -Filter "Name='ViceVPNZapret'" | Format-List Name,State,StartMode,PathName | Out-String | Write-Host
             Get-Process winws | Select-Object Id,Path | Format-Table | Out-String | Write-Host
             try { Write-Host "generate_204 through zapret: $((Invoke-WebRequest https://www.google.com/generate_204 -UseBasicParsing -TimeoutSec 20).StatusCode)" } catch { Write-Host "web: $_" }
             $r = Ctl @('start', '--preset', 'general (ALT)')
@@ -278,6 +278,58 @@ jobs:
           if ($s.status.installed -or $s.status.running) { throw 'the service is still there after stop' }
           if (Get-Process winws -ErrorAction SilentlyContinue) { throw 'winws is still running after stop' }
           Write-Host 'zapret: on, strategy switch, off - all good'
+      # служба ViceVPNZapret (Vice VPN 1.6.2 / Zapret 1.1.9, 17.12.2026): включённая программой VPN — своя для Chihua, не
+      # «другая программа»; Chihua её выключает и включает. Выложенный установщик VPN — со страницы загрузок (GitHub), sha256
+      # из downloads.json нашего сервера.
+      - name: zapret of Vice VPN 1.6.2 (service ViceVPNZapret) is ours for Chihua
+        shell: pwsh
+        run: |
+          $dl = Invoke-RestMethod https://cabinet.zjd.uk/app/downloads.json -TimeoutSec 60
+          $p = $dl.products.'vice-vpn-win'
+          $f = $p.files | Where-Object { $_.name -like '*Setup*.exe' } | Select-Object -First 1
+          Write-Host "Vice VPN $($p.version): $($f.name)"
+          Invoke-WebRequest $f.github -OutFile vpn-setup.exe -UseBasicParsing
+          if ((Get-FileHash vpn-setup.exe -Algorithm SHA256).Hash.ToLower() -ne $f.sha256) { throw 'Vice VPN installer: sha256 differs' }
+          $i = Start-Process .\vpn-setup.exe -ArgumentList '/S' -Wait -PassThru
+          Write-Host "installer exit $($i.ExitCode)"
+          Start-Sleep 5
+          Get-Process CloudVPN, ViceVPN -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          $vctl = Get-ChildItem "$env:ProgramFiles", "${env:ProgramFiles(x86)}", "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'zapretctl.exe' -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch 'Chihua|chihua|Vice Antidetect' } | Select-Object -First 1
+          $cctl = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter 'zapretctl.exe' -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'Chihua|chihua|Vice Antidetect' } | Select-Object -First 1
+          if (-not $vctl -or -not $cctl) { throw "zapretctl: VPN '$($vctl.FullName)', Chihua '$($cctl.FullName)'" }
+          function Ctl($exe, [string[]]$a) {
+            $out = (& $exe.FullName @a | Out-String).Trim()
+            Write-Host "$(Split-Path $exe.DirectoryName -Parent | Split-Path -Leaf): zapretctl $($a -join ' ') -> $out"
+            return ($out.Split("`n")[-1] | ConvertFrom-Json)
+          }
+          $fail = @()
+          try {
+            $r = Ctl $vctl @('start', '--preset', 'general')
+            if (-not $r.ok) { throw "VPN start: $($r.error)" }
+            Start-Sleep 3
+            $svc = Get-CimInstance Win32_Service -Filter "Name='ViceVPNZapret'"
+            if (-not $svc -or $svc.State -ne 'Running') { $fail += 'VPN did not start ViceVPNZapret' }
+            $s = Ctl $cctl @('status')
+            if (-not $s.status.running) { $fail += 'Chihua: zapret of VPN not seen as running' }
+            if ($s.status.others.Count -gt 0) { $fail += "Chihua: ViceVPNZapret seen as another program: $($s.status.others -join ', ')" }
+            $r = Ctl $cctl @('stop')
+            if (-not $r.ok) { $fail += "Chihua stop: $($r.error)" }
+            if (Get-CimInstance Win32_Service -Filter "Name='ViceVPNZapret'") { $fail += 'Chihua stop: the service is still there' }
+            $r = Ctl $cctl @('start', '--preset', 'general')
+            if (-not $r.ok) { $fail += "Chihua start: $($r.error)" }
+            Start-Sleep 3
+            $svc = Get-CimInstance Win32_Service -Filter "Name='ViceVPNZapret'"
+            if (-not $svc -or $svc.State -ne 'Running' -or $svc.DisplayName -ne 'ViceVPNZapret') { $fail += 'Chihua start: no running ViceVPNZapret' }
+            if (Get-CimInstance Win32_Service -Filter "Name='CloudVPNZapret'") { $fail += 'the old CloudVPNZapret is there' }
+            $s = Ctl $vctl @('status')
+            if (-not $s.status.running -or $s.status.others.Count -gt 0) { $fail += 'VPN: zapret of Chihua not seen as ours' }
+          } finally {
+            $r = Ctl $cctl @('stop')
+          }
+          if ($fail.Count -gt 0) { throw ($fail -join '; ') }
+          Write-Host 'ViceVPNZapret: VPN 1.6.2 on -> Chihua sees it as ours, off, on, VPN sees it as ours - all good'
       - name: 12 themes of the design kit in the window, the Appearance sheet, the choice kept by the program
         shell: pwsh
         run: ./scripts/windows-skins-check.ps1

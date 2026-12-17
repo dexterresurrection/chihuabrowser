@@ -7,6 +7,8 @@
 //	zapretctl uninstall                      выключить и удалить общую копию
 //	zapretctl pause                          наш VPN (TUN) включён: выключить, запомнив стратегию (paused.json) — docs/OUR_VPN.md
 //	zapretctl resume                         VPN выключен: включить снова с запомненной стратегией, если ставили на паузу
+//	zapretctl migrate                        установщик (с правами администратора): прежняя служба CloudVPNZapret → ViceVPNZapret
+//	                                         (работала — снова включается с той же стратегией); без прав — ничего не делает
 //
 // Включение или выключение человеком (start/stop) снимает отметку паузы: его решение главнее.
 //
@@ -21,7 +23,7 @@ import (
 )
 
 // Version — версия zapretctl (в ответе status).
-const Version = "1.1.0"
+const Version = "1.2.0"
 
 // Status — состояние zapret в системе.
 type Status struct {
@@ -82,7 +84,7 @@ func parse(args []string) (options, error) {
 		}
 		var err error
 		switch a {
-		case "status", "presets", "start", "stop", "uninstall", "pause", "resume":
+		case "status", "presets", "start", "stop", "uninstall", "pause", "resume", "migrate":
 			if o.cmd != "" {
 				return o, fmt.Errorf("две команды: %s и %s", o.cmd, a)
 			}

@@ -21,6 +21,11 @@ Var ViceOldDesktop
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  ; zapret service is ViceVPNZapret now (VPN 1.6.2 / Zapret 1.1.9, owner 17.12.2026): an enabled old CloudVPNZapret moves
+  ; to the new name with the same strategy. Needs administrator rights — without them (per-user install) it does nothing.
+  IfFileExists "$INSTDIR\zapret\zapretctl.exe" 0 +3
+    nsExec::Exec '"$INSTDIR\zapret\zapretctl.exe" migrate'
+    Pop $0
   ; line and default theme: the app reads brand.json next to itself (the common format of our installers)
   FileOpen $0 "$INSTDIR\brand.json" w
   FileWrite $0 '{"v":1,"brand":"vice","name":"Vice Antidetect","theme":"vice-night"}'

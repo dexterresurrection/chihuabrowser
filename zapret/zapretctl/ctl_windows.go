@@ -25,8 +25,13 @@ import (
 )
 
 const (
-	serviceName = "CloudVPNZapret"
-	displayName = "Cloud VPN — стабильный интернет (zapret)"
+	// служба Windows — ViceVPNZapret (владелец 17.12.2026: «просто ViceVPNZapret»), одна на обе линии:
+	// и имя, и название в «Службах» одинаковые
+	serviceName = "ViceVPNZapret"
+	displayName = "ViceVPNZapret"
+	// oldServiceName — прежняя служба (Cloud VPN для Windows до 1.6.2, Cloud Zapret до 1.1.9, Chihua и Cloud Browser
+	// с прежним zapretctl). Считается своей: её winws — не «другая программа»; при включении и выключении удаляется.
+	oldServiceName = "CloudVPNZapret"
 	// права на общую копию: владелец — Администраторы, писать могут только SYSTEM и Администраторы,
 	// остальные — читать и запускать. Служба работает от SYSTEM: подменить её файлы не должен никто, кроме админа.
 	dirSDDL = "O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)"
@@ -97,6 +102,10 @@ func run(o options) int {
 		return emit(Result{OK: true, Status: status()}, o.result)
 	case "presets":
 		return emit(Result{OK: true, Status: status()}, o.result)
+	case "migrate":
+		if !elevated() { // без прав — не просим окно UAC: переход сделает следующее включение
+			return emit(Result{OK: true, Status: status()}, o.result)
+		}
 	}
 	if !elevated() {
 		return relaunchElevated(o)
@@ -118,6 +127,8 @@ func run(o options) int {
 		err = pause()
 	case "resume":
 		err = resume()
+	case "migrate":
+		err = migrate()
 	}
 	if err != nil {
 		logf("%s: %v", o.cmd, err)
@@ -401,6 +412,7 @@ func start(o options) error {
 	if err := stopService(); err != nil { // файлы работающей службы заняты
 		return err
 	}
+	deleteOldService() // прежняя CloudVPNZapret уже остановлена — вместо неё будет ViceVPNZapret
 	if err := prepareDir(dst); err != nil {
 		return err
 	}
@@ -507,6 +519,26 @@ func pause() error {
 	return stop()
 }
 
+// migrate — установщик новой версии (с правами администратора): прежняя служба CloudVPNZapret становится
+// ViceVPNZapret. Работала — включается снова с той же стратегией (на несколько секунд), стояла — удаляется.
+func migrate() error {
+	exists, state, _ := queryService(oldServiceName)
+	if !exists {
+		return nil
+	}
+	if state == windows.SERVICE_RUNNING {
+		var cfg config
+		_ = readJSON(filepath.Join(sharedDir(), "config.json"), &cfg)
+		logf("служба %s → %s, стратегия %s", oldServiceName, serviceName, cfg.Preset)
+		return start(options{cmd: "start", preset: cfg.Preset, gameFilter: cfg.GameFilter})
+	}
+	if err := stopService(); err != nil {
+		return err
+	}
+	deleteOldService()
+	return nil
+}
+
 // resume — VPN выключен: включить с той же стратегией, если ставили на паузу и никто не включил раньше.
 func resume() error {
 	var cfg config
@@ -521,13 +553,38 @@ func resume() error {
 	return start(options{cmd: "start", preset: cfg.Preset, gameFilter: cfg.GameFilter})
 }
 
+// stopService останавливает службу zapret — и новую, и прежнюю CloudVPNZapret.
 func stopService() error {
 	m, err := mgr.Connect()
 	if err != nil {
 		return fmt.Errorf("службы Windows: %w", err)
 	}
 	defer m.Disconnect()
-	s, err := m.OpenService(serviceName)
+	for _, name := range []string{serviceName, oldServiceName} {
+		if err := stopOne(m, name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// deleteOldService удаляет прежнюю службу CloudVPNZapret (её уже остановил stopService).
+func deleteOldService() {
+	m, err := mgr.Connect()
+	if err != nil {
+		return
+	}
+	defer m.Disconnect()
+	if s, err := m.OpenService(oldServiceName); err == nil {
+		if s.Delete() == nil {
+			logf("прежняя служба %s удалена, теперь %s", oldServiceName, serviceName)
+		}
+		s.Close()
+	}
+}
+
+func stopOne(m *mgr.Mgr, name string) error {
+	s, err := m.OpenService(name)
 	if err != nil {
 		return nil // службы нет
 	}
@@ -554,13 +611,15 @@ func stop() error {
 		return err
 	}
 	if m, err := mgr.Connect(); err == nil {
-		if s, err := m.OpenService(serviceName); err == nil {
-			_ = s.Delete() // без службы zapret не включится сам после перезагрузки
-			s.Close()
+		for _, name := range []string{serviceName, oldServiceName} {
+			if s, err := m.OpenService(name); err == nil {
+				_ = s.Delete() // без службы zapret не включится сам после перезагрузки
+				s.Close()
+			}
 		}
 		m.Disconnect()
 	}
-	if len(processes(0)) == 0 {
+	if len(processes()) == 0 {
 		stopDriver()
 	}
 	logf("выключено")
@@ -587,6 +646,15 @@ func stopDriver() {
 
 // ---------- состояние (без прав администратора) ----------
 
+func own(pid uint32, ours []uint32) bool {
+	for _, p := range ours {
+		if p != 0 && p == pid {
+			return true
+		}
+	}
+	return false
+}
+
 func queryService(name string) (exists bool, state uint32, pid uint32) {
 	scm, err := windows.OpenSCManager(nil, nil, windows.SC_MANAGER_CONNECT)
 	if err != nil {
@@ -608,7 +676,7 @@ func queryService(name string) (exists bool, state uint32, pid uint32) {
 }
 
 // processes — другие похожие программы (winws, winws2, GoodbyeDPI), кроме нашей службы.
-func processes(ourPID uint32) []string {
+func processes(ours ...uint32) []string {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return nil
@@ -619,7 +687,7 @@ func processes(ourPID uint32) []string {
 	var out []string
 	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
 		name := strings.ToLower(windows.UTF16ToString(e.ExeFile[:]))
-		if e.ProcessID == ourPID {
+		if own(e.ProcessID, ours) {
 			continue
 		}
 		switch name {
@@ -654,6 +722,10 @@ func status() *Status {
 		st.Preset, st.GameFilter = cfg.Preset, cfg.GameFilter
 	}
 	exists, state, pid := queryService(serviceName)
+	oldExists, oldState, oldPID := queryService(oldServiceName) // прежняя CloudVPNZapret — тоже наша
+	if !exists || (state != windows.SERVICE_RUNNING && oldState == windows.SERVICE_RUNNING) {
+		exists, state = exists || oldExists, oldState
+	}
 	st.Installed = exists
 	if _, err := os.Stat(pausedFile()); err == nil && state != windows.SERVICE_RUNNING {
 		st.PausedByVPN = true
@@ -669,6 +741,6 @@ func status() *Status {
 	if ok, s, _ := queryService("zapret"); ok && s == windows.SERVICE_RUNNING {
 		st.Others = append(st.Others, "служба zapret (другая сборка, например Flowseal)")
 	}
-	st.Others = append(st.Others, processes(pid)...) // свой winws (PID службы) не считается
+	st.Others = append(st.Others, processes(pid, oldPID)...) // свой winws (PID службы) не считается
 	return st
 }
