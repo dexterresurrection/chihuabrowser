@@ -135,8 +135,13 @@ Start-Sleep 2
 $sha = (Get-FileHash $vice.FullName -Algorithm SHA256).Hash.ToLower()
 $srv = Join-Path $env:RUNNER_TEMP 'upd'; New-Item -ItemType Directory -Force $srv | Out-Null
 Copy-Item $vice.FullName (Join-Path $srv 'ViceAntidetect-Setup-9.9.9.exe') -Force
+# the entry is signed (dsig) with the check's own test key: the program takes it only for this loopback list
+$size = (Get-Item $vice.FullName).Length
+$sign = Join-Path $PSScriptRoot 'dlsign_test.py'
+$dsig = (& python $sign sign 'miami' '9.9.9' 'windows' 'ViceAntidetect-Setup-9.9.9.exe' $sha $size).Trim()
+$env:CHIHUA_UPDATE_TEST_KEY = (& python $sign pub).Trim()
 $list = @{ products = @{
-  miami = @{ version = '9.9.9'; files = @(@{ name = 'ViceAntidetect-Setup-9.9.9.exe'; sha256 = $sha
+  miami = @{ version = '9.9.9'; files = @(@{ flavor = 'windows'; name = 'ViceAntidetect-Setup-9.9.9.exe'; sha256 = $sha; size = $size; dsig = $dsig
     github = 'http://127.0.0.1:8799/missing.exe'; server = 'http://127.0.0.1:8799/ViceAntidetect-Setup-9.9.9.exe' }) }
   chihua = @{ version = '9.9.9'; files = @(@{ name = 'wrong.exe'; sha256 = $sha; github = 'http://127.0.0.1:8799/wrong.exe' }) } } }
 $list | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8NoBOM (Join-Path $srv 'list.json')
@@ -153,6 +158,7 @@ $file = if (Test-Path $got) { $got } else { $name1 }
 Check 'update: downloaded from the second mirror' (Test-Path $file) $file
 if (Test-Path $file) { Check 'update: SHA-256 matches' ((Get-FileHash $file -Algorithm SHA256).Hash.ToLower() -eq $sha) }
 Remove-Item Env:CHIHUA_UPDATE_LIST
+Remove-Item Env:CHIHUA_UPDATE_TEST_KEY
 Start-Sleep 5
 $old = $p.Id
 if (Test-Path $file) {

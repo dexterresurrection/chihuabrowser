@@ -125,6 +125,8 @@ const DOWNLOAD_LISTS: [&str; 2] = [
   "https://github.com/dexterresurrection/cloudvpn-downloads/releases/download/manifest/downloads.json",
   "https://cabinet.zjd.uk/app/downloads.json",
 ];
+/// Public key of the download list entries (field dsig); the private one stays on the publishing server.
+const DOWNLOAD_KEY: &str = "PmNMCGPJJmrmpD4Dhi0ETkIwiGc5Bu4ZDo+ppEdFM6Y=";
 /// No data for this long — the next mirror (the part already on disk is kept and resumed).
 const STALL: std::time::Duration = std::time::Duration::from_secs(25);
 
@@ -144,11 +146,47 @@ fn version_triple(v: &str) -> (u32, u32, u32) {
   )
 }
 
-/// Update from the download list for the product, or None when the installed version is not older.
+/// Ed25519 signature of a download list entry: product, version, flavor, file name, SHA-256 and size, one per line after
+/// "cloudvpn-download/1" (the same message as the other programs of the list). The list sits in a bucket and on GitHub;
+/// the SHA-256 next to the file is only as good as the list, the signature is what ties the file to its publisher.
+fn entry_signed(keys: &[String], product: &str, version: &str, file: &serde_json::Value) -> bool {
+  use base64::Engine;
+  let b64 = base64::engine::general_purpose::STANDARD;
+  let s = |k: &str| file.get(k).and_then(|v| v.as_str()).unwrap_or("");
+  let (flavor, name, dsig) = (s("flavor"), s("name"), s("dsig"));
+  let sha = s("sha256").to_lowercase();
+  let size = file.get("size").and_then(|v| v.as_u64()).unwrap_or(0);
+  if sha.len() != 64 || !sha.bytes().all(|c| c.is_ascii_hexdigit()) || size == 0 {
+    return false;
+  }
+  // a line break inside a field would shift the fields of the message
+  if [product, version, flavor, name]
+    .iter()
+    .any(|f| f.is_empty() || f.contains(['\n', '\r']))
+  {
+    return false;
+  }
+  let message =
+    format!("cloudvpn-download/1\n{product}\n{version}\n{flavor}\n{name}\n{sha}\n{size}");
+  let Ok(sig) = b64.decode(dsig.trim()) else {
+    return false;
+  };
+  keys.iter().any(|k| {
+    b64.decode(k).is_ok_and(|pk| {
+      ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, pk)
+        .verify(message.as_bytes(), &sig)
+        .is_ok()
+    })
+  })
+}
+
+/// Update from the download list for the product, or None when the installed version is not older or the entry is not
+/// signed by one of `keys`.
 fn update_from_list(
   list: &serde_json::Value,
   product: &str,
   current: &str,
+  keys: &[String],
 ) -> Option<AppUpdateInfo> {
   let p = list.get("products")?.get(product)?;
   let version = p.get("version")?.as_str()?;
@@ -174,6 +212,10 @@ fn update_from_list(
     .and_then(|s| s.as_str())
     .filter(|s| s.len() == 64)
     .map(|s| s.to_lowercase())?;
+  if !entry_signed(keys, product, version, file) {
+    log::warn!("Download list: {product} {version} is not signed, not offered");
+    return None;
+  }
   let download_url = links.remove(0);
   Some(AppUpdateInfo {
     current_version: current.to_string(),
@@ -389,8 +431,15 @@ impl AppAutoUpdater {
       "chihua"
     };
     // CI check of the whole update: a list served by the test itself, loopback only
+    let mut keys = vec![DOWNLOAD_KEY.to_string()];
     let sources: Vec<String> = match std::env::var("CHIHUA_UPDATE_LIST") {
-      Ok(u) if u.starts_with("http://127.0.0.1:") => vec![u],
+      Ok(u) if u.starts_with("http://127.0.0.1:") => {
+        // the check signs its own loopback list with its own key; never for the real lists
+        if let Ok(k) = std::env::var("CHIHUA_UPDATE_TEST_KEY") {
+          keys.push(k);
+        }
+        vec![u]
+      }
       _ => DOWNLOAD_LISTS.iter().map(|s| s.to_string()).collect(),
     };
     let mut last: Box<dyn std::error::Error + Send + Sync> = "no download list".into();
@@ -409,7 +458,7 @@ impl AppAutoUpdater {
       .await;
       match got {
         Ok(list) => {
-          let found = update_from_list(&list, product, current);
+          let found = update_from_list(&list, product, current, &keys);
           log::info!(
             "Update check: {product} {current}, list says {:?}",
             found.as_ref().map(|u| &u.new_version)
@@ -2004,29 +2053,115 @@ pub async fn check_for_app_updates_manual() -> Result<Option<AppUpdateInfo>, Str
 mod tests {
   use super::*;
 
+  /// Test key pair from a fixed seed and the dsig of an entry signed with it.
+  fn test_keys() -> (ring::signature::Ed25519KeyPair, String) {
+    use base64::Engine;
+    use ring::signature::KeyPair;
+    let kp = ring::signature::Ed25519KeyPair::from_seed_unchecked(&[7u8; 32]).unwrap();
+    let pk = base64::engine::general_purpose::STANDARD.encode(kp.public_key().as_ref());
+    (kp, pk)
+  }
+
+  fn dsig(
+    kp: &ring::signature::Ed25519KeyPair,
+    product: &str,
+    version: &str,
+    flavor: &str,
+    name: &str,
+    sha: &str,
+    size: u64,
+  ) -> String {
+    use base64::Engine;
+    let m = format!("cloudvpn-download/1\n{product}\n{version}\n{flavor}\n{name}\n{sha}\n{size}");
+    base64::engine::general_purpose::STANDARD.encode(kp.sign(m.as_bytes()).as_ref())
+  }
+
   #[test]
   fn update_list_picks_product_and_newer_version() {
+    let (kp, pk) = test_keys();
+    let keys = vec![pk];
     let sha = "a".repeat(64);
     let list = serde_json::json!({"products": {
-      "chihua": {"version": "0.27.1", "files": [{"name": "ChihuaBrowser-Setup-0.27.1.exe", "sha256": sha,
+      "chihua": {"version": "0.27.1", "files": [{"flavor": "windows", "name": "ChihuaBrowser-Setup-0.27.1.exe", "sha256": sha,
+        "size": 100, "dsig": dsig(&kp, "chihua", "0.27.1", "windows", "ChihuaBrowser-Setup-0.27.1.exe", &sha, 100),
         "github": "https://example.com/g.exe", "server": "https://example.com/s.exe", "bucket": "http://plain/b.exe"}]},
-      "miami": {"version": "0.27.0-d71dc46", "files": [{"name": "ViceAntidetect-Setup.exe", "sha256": sha,
+      "miami": {"version": "0.27.0-d71dc46", "files": [{"flavor": "windows", "name": "ViceAntidetect-Setup.exe", "sha256": sha,
+        "size": 100, "dsig": dsig(&kp, "miami", "0.27.0-d71dc46", "windows", "ViceAntidetect-Setup.exe", &sha, 100),
         "github": "https://example.com/v.exe"}]}
     }});
-    let u = update_from_list(&list, "chihua", "0.27.0").expect("newer");
+    let keys = &keys[..];
+    let u = update_from_list(&list, "chihua", "0.27.0", keys).expect("newer");
     assert_eq!(u.new_version, "0.27.1");
     assert_eq!(u.download_url, "https://example.com/g.exe");
     assert_eq!(u.mirrors, vec!["https://example.com/s.exe".to_string()]);
     assert_eq!(u.sha256.as_deref(), Some(sha.as_str()));
-    assert!(update_from_list(&list, "chihua", "0.27.1").is_none());
-    assert!(update_from_list(&list, "chihua", "0.28.0").is_none());
+    assert!(update_from_list(&list, "chihua", "0.27.1", keys).is_none());
+    assert!(update_from_list(&list, "chihua", "0.28.0", keys).is_none());
     // the old versions with a commit in the name are not newer than the same number
-    assert!(update_from_list(&list, "miami", "0.27.0").is_none());
-    assert!(update_from_list(&list, "nothing", "0.1.0").is_none());
+    assert!(update_from_list(&list, "miami", "0.27.0", keys).is_none());
+    assert!(update_from_list(&list, "nothing", "0.1.0", keys).is_none());
     // no SHA-256 in the list — no update
     let bare = serde_json::json!({"products": {"chihua": {"version": "9.0.0", "files": [
       {"name": "x.exe", "github": "https://example.com/g.exe"}]}}});
-    assert!(update_from_list(&bare, "chihua", "0.27.0").is_none());
+    assert!(update_from_list(&bare, "chihua", "0.27.0", keys).is_none());
+  }
+
+  #[test]
+  fn update_list_needs_the_signature() {
+    let (kp, pk) = test_keys();
+    let sha = "b".repeat(64);
+    let entry = |sig: String, size: u64| {
+      serde_json::json!({"products": {"chihua": {"version": "0.28.0", "files": [
+      {"flavor": "windows", "name": "ChihuaBrowser-Setup-0.28.0.exe", "sha256": sha, "size": size, "dsig": sig,
+       "github": "https://example.com/g.exe"}]}}})
+    };
+    let good = dsig(
+      &kp,
+      "chihua",
+      "0.28.0",
+      "windows",
+      "ChihuaBrowser-Setup-0.28.0.exe",
+      &sha,
+      5,
+    );
+    assert!(update_from_list(&entry(good.clone(), 5), "chihua", "0.27.3", &[pk.clone()]).is_some());
+    // only our key in a real build: the test key's signature is refused
+    assert!(update_from_list(
+      &entry(good.clone(), 5),
+      "chihua",
+      "0.27.3",
+      &[DOWNLOAD_KEY.to_string()]
+    )
+    .is_none());
+    // the size (or any other field) changed after signing
+    assert!(update_from_list(&entry(good, 6), "chihua", "0.27.3", &[pk.clone()]).is_none());
+    // signed for the other line
+    let other = dsig(
+      &kp,
+      "miami",
+      "0.28.0",
+      "windows",
+      "ChihuaBrowser-Setup-0.28.0.exe",
+      &sha,
+      5,
+    );
+    assert!(update_from_list(&entry(other, 5), "chihua", "0.27.3", &[pk.clone()]).is_none());
+    // no signature at all
+    assert!(update_from_list(&entry(String::new(), 5), "chihua", "0.27.3", &[pk]).is_none());
+  }
+
+  /// dsig of ChihuaBrowser-Setup-0.27.3.exe in the published list.
+  const REAL_DSIG: &str =
+    "OQqXGOUOjcn3fcXEOqM9MJXK0BpNjkGD7wqdQv1ClvrLEvhJT/HexBAycy891f4cVjtPPPnNqpKtoDq56NmLBw==";
+
+  /// The real list as published: our key, our message.
+  #[test]
+  fn update_list_real_entry_verifies() {
+    let list = serde_json::json!({"products": {"chihua": {"version": "0.27.3", "files": [{"flavor": "windows",
+      "name": "ChihuaBrowser-Setup-0.27.3.exe",
+      "sha256": "00a2dff94260eef1050bd6961f8c38088decc014d2f385b16bb67e98acdea063", "size": 39508700u64,
+      "dsig": REAL_DSIG, "github": "https://example.com/g.exe"}]}}});
+    assert!(update_from_list(&list, "chihua", "0.27.2", &[DOWNLOAD_KEY.to_string()]).is_some());
   }
 
   #[test]
